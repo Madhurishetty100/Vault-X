@@ -1,0 +1,530 @@
+:root {
+    --vaultx-ink: #132238;
+    --vaultx-muted: #61748a;
+    --vaultx-soft: #8ea0b5;
+    --vaultx-line: rgba(19, 34, 56, 0.1);
+    --vaultx-surface: rgba(255, 255, 255, 0.82);
+    --vaultx-primary: #1565c0;
+    --vaultx-primary-deep: #0e447f;
+    --vaultx-accent: #1f9d84;
+    --vaultx-gold: #ffbe5c;
+    --vaultx-danger: #cb4b5a;
+    --vaultx-shadow: 0 22px 60px rgba(17, 28, 45, 0.12);
+    --vaultx-radius-lg: 28px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: var(--vaultx-ink);
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+body.vaultx-auth {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top left, rgba(255, 190, 92, 0.32), transparent 28%),
+        radial-gradient(circle at top right, rgba(21, 101, 192, 0.28), transparent 24%),
+        linear-gradient(140deg, #f8efe0 0%, #eef4fb 45%, #f7fbf8 100%);
+}
+
+body.vaultx-app {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 0 0, rgba(255, 190, 92, 0.18), transparent 22%),
+        radial-gradient(circle at 100% 0, rgba(31, 157, 132, 0.14), transparent 22%),
+        linear-gradient(180deg, #f5f8fc 0%, #eef3f5 100%);
+}
+
+a {
+    color: var(--vaultx-primary);
+    text-decoration: none;
+}
+
+.vaultx-shell {
+    position: relative;
+    overflow-x: hidden;
+}
+
+.vaultx-shell::before,
+.vaultx-shell::after {
+    content: "";
+    position: fixed;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.vaultx-shell::before {
+    width: 280px;
+    height: 280px;
+    top: -80px;
+    right: -80px;
+    background: rgba(21, 101, 192, 0.12);
+}
+
+.vaultx-shell::after {
+    width: 320px;
+    height: 320px;
+    bottom: -120px;
+    left: -100px;
+    background: rgba(255, 190, 92, 0.12);
+}
+
+.vaultx-auth-wrap,
+.vaultx-page {
+    position: relative;
+    z-index: 1;
+}
+
+.vaultx-auth-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 40px 0;
+}
+
+.vaultx-auth-showcase,
+.vaultx-auth-card,
+.vaultx-hero,
+.vaultx-panel,
+.vaultx-table-card,
+.vaultx-stat,
+.vaultx-search-card,
+.vaultx-result-card,
+.vaultx-nav {
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: var(--vaultx-surface);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--vaultx-shadow);
+}
+
+.vaultx-auth-showcase,
+.vaultx-auth-card,
+.vaultx-hero,
+.vaultx-panel,
+.vaultx-table-card,
+.vaultx-search-card,
+.vaultx-result-card {
+    border-radius: var(--vaultx-radius-lg);
+}
+
+.vaultx-auth-showcase {
+    min-height: 100%;
+    padding: 42px;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(236, 245, 255, 0.72)),
+        linear-gradient(45deg, rgba(21, 101, 192, 0.12), rgba(255, 190, 92, 0.15));
+}
+
+.vaultx-auth-card,
+.vaultx-panel,
+.vaultx-table-card,
+.vaultx-search-card,
+.vaultx-result-card {
+    padding: 24px;
+}
+
+.brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 999px;
+    padding: 10px 16px;
+    background: rgba(19, 34, 56, 0.08);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.vaultx-auth-title,
+.vaultx-page-title {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+}
+
+.vaultx-auth-title {
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    margin: 24px 0 14px;
+}
+
+.vaultx-page-title {
+    font-size: clamp(2rem, 3vw, 3rem);
+    margin: 0;
+}
+
+.vaultx-muted {
+    color: var(--vaultx-muted);
+}
+
+.vaultx-feature-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.vaultx-feature {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(19, 34, 56, 0.08);
+}
+
+.vaultx-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--vaultx-primary), var(--vaultx-accent));
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 12px 25px rgba(21, 101, 192, 0.18);
+}
+
+.vaultx-auth-card .form-label,
+.vaultx-panel .form-label {
+    font-weight: 700;
+}
+
+.form-control,
+.form-select {
+    min-height: 50px;
+    border-radius: 14px;
+    border: 1px solid rgba(19, 34, 56, 0.12);
+    padding: 0.85rem 1rem;
+    box-shadow: none;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: rgba(21, 101, 192, 0.4);
+    box-shadow: 0 0 0 0.25rem rgba(21, 101, 192, 0.1);
+}
+
+.vaultx-password-field {
+    position: relative;
+}
+
+.vaultx-password-field .form-control {
+    padding-right: 5.2rem;
+}
+
+.vaultx-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--vaultx-primary);
+    font-weight: 700;
+    padding: 0.2rem 0.35rem;
+}
+
+.vaultx-password-toggle:hover {
+    color: var(--vaultx-primary-deep);
+}
+
+.btn {
+    border-radius: 14px;
+    font-weight: 700;
+    padding: 0.8rem 1.1rem;
+}
+
+.btn-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--vaultx-primary), #3182ce);
+}
+
+.btn-primary:hover {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--vaultx-primary-deep), var(--vaultx-primary));
+}
+
+.vaultx-topbar {
+    padding-top: 26px;
+}
+
+.vaultx-nav {
+    border-radius: 24px;
+    padding: 16px 20px;
+    background: rgba(255, 255, 255, 0.78);
+}
+
+.navbar-brand {
+    letter-spacing: 0.08em;
+    font-size: 1rem;
+}
+
+.vaultx-page {
+    padding: 28px 0 44px;
+}
+
+.vaultx-hero {
+    padding: 32px;
+    margin-bottom: 24px;
+    background:
+        linear-gradient(135deg, rgba(19, 34, 56, 0.95), rgba(21, 101, 192, 0.88)),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05), transparent);
+    color: #fff;
+}
+
+.vaultx-hero .vaultx-muted {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.vaultx-hero-grid,
+.vaultx-stat-grid,
+.vaultx-mini-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.vaultx-hero-grid {
+    grid-template-columns: 1.5fr 1fr;
+}
+
+.vaultx-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.vaultx-mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vaultx-stat {
+    padding: 22px 20px;
+    border-radius: 22px;
+}
+
+.vaultx-stat-label {
+    color: var(--vaultx-muted);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.vaultx-stat-value {
+    font-size: clamp(2rem, 3vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+}
+
+.vaultx-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.vaultx-kicker {
+    color: var(--vaultx-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.vaultx-table {
+    margin-bottom: 0;
+    --bs-table-bg: transparent;
+}
+
+.vaultx-table th {
+    color: var(--vaultx-soft);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom-color: var(--vaultx-line);
+}
+
+.vaultx-table td {
+    vertical-align: middle;
+    border-bottom-color: rgba(19, 34, 56, 0.08);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+.vaultx-table tr:last-child td {
+    border-bottom: none;
+}
+
+.vaultx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 999px;
+    background: rgba(21, 101, 192, 0.08);
+    color: var(--vaultx-primary-deep);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.vaultx-actions,
+.vaultx-inline-form,
+.vaultx-stack {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.vaultx-inline-form .form-control,
+.vaultx-inline-form .form-select {
+    min-height: 42px;
+    padding: 0.55rem 0.8rem;
+}
+
+.vaultx-list {
+    display: grid;
+    gap: 14px;
+}
+
+.vaultx-checkbox-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.vaultx-check-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    border: 1px solid rgba(19, 34, 56, 0.08);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 14px 16px;
+}
+
+.vaultx-check-card input {
+    margin-top: 0.35rem;
+}
+
+.vaultx-check-card span {
+    display: flex;
+    flex-direction: column;
+}
+
+.vaultx-check-card small {
+    color: var(--vaultx-muted);
+}
+
+.vaultx-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border: 1px solid rgba(19, 34, 56, 0.08);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.68);
+    padding: 16px 18px;
+}
+
+.vaultx-item-title {
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.vaultx-item-meta {
+    color: var(--vaultx-muted);
+    font-size: 0.92rem;
+}
+
+.vaultx-result-card {
+    margin-bottom: 16px;
+}
+
+.vaultx-snippet {
+    color: #3e5269;
+    line-height: 1.7;
+}
+
+.vaultx-empty {
+    border: 1px dashed rgba(19, 34, 56, 0.16);
+    border-radius: 18px;
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--vaultx-muted);
+    background: rgba(255, 255, 255, 0.48);
+}
+
+.vaultx-alert {
+    border: none;
+    border-radius: 18px;
+    padding: 14px 16px;
+}
+
+.vaultx-badge {
+    border-radius: 999px;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.vaultx-chart-wrap {
+    min-height: 300px;
+}
+
+@media (max-width: 991.98px) {
+    .vaultx-auth-showcase,
+    .vaultx-auth-card,
+    .vaultx-hero,
+    .vaultx-panel,
+    .vaultx-table-card,
+    .vaultx-search-card,
+    .vaultx-result-card {
+        padding: 22px;
+    }
+
+    .vaultx-hero-grid,
+    .vaultx-stat-grid,
+    .vaultx-mini-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .vaultx-auth-wrap {
+        padding: 22px 0;
+    }
+
+    .vaultx-topbar {
+        padding-top: 16px;
+    }
+
+    .vaultx-nav {
+        padding: 14px;
+    }
+
+    .vaultx-section-title {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .vaultx-list-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .vaultx-actions,
+    .vaultx-inline-form {
+        width: 100%;
+    }
+
+    .vaultx-inline-form .form-control,
+    .vaultx-inline-form .form-select {
+        width: 100%;
+    }
+}
