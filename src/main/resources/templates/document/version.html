@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Upload Version</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="vaultx-app vaultx-shell">
+<div class="container vaultx-topbar">
+    <nav class="navbar navbar-expand-lg vaultx-nav">
+        <div class="container-fluid px-0">
+            <a class="navbar-brand fw-bold" th:href="@{/documents}">VaultX</a>
+            <div class="vaultx-actions">
+                <a class="btn btn-outline-primary btn-sm" th:href="@{'/documents/' + ${document.id} + '/manage'}">Workflow</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents}">Library</a>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">Profile</a>
+                <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Dark mode</button>
+            </div>
+        </div>
+    </nav>
+</div>
+<main class="container vaultx-page">
+    <div th:if="${successMessage}" class="alert alert-success vaultx-alert mb-4" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger vaultx-alert mb-4" th:text="${errorMessage}"></div>
+
+    <section class="vaultx-panel mb-4">
+        <div class="vaultx-section-title">
+            <div>
+                <div class="vaultx-kicker">Step 3</div>
+                <h1 class="h3 mb-0">Upload new version</h1>
+            </div>
+        </div>
+        <p class="vaultx-muted">A new version keeps the history while replacing the current file for future downloads.</p>
+        <div class="vaultx-item-meta mb-3">
+            <span th:text="${document.title}"></span>
+            <span> | </span>
+            <span th:text="${document.originalFileName}"></span>
+        </div>
+        <form th:action="@{'/documents/' + ${document.id} + '/version'}" method="post" enctype="multipart/form-data" class="vaultx-stack">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="file" class="form-control" name="file" required>
+            <button class="btn btn-primary" type="submit">Upload Version</button>
+            <a class="btn btn-outline-secondary" th:href="@{'/documents/' + ${document.id} + '/manage'}">Back</a>
+        </form>
+    </section>
+
+    <section class="vaultx-panel">
+        <div class="vaultx-section-title">
+            <div>
+                <div class="vaultx-kicker">History</div>
+                <h2 class="h4 mb-0">Previous versions</h2>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(versions)}" class="vaultx-empty">No extra versions have been uploaded yet.</div>
+        <div class="vaultx-list" th:if="${!#lists.isEmpty(versions)}">
+            <div class="vaultx-list-item" th:each="version : ${versions}">
+                <div>
+                    <div class="vaultx-item-title" th:text="'Version ' + ${version.versionNumber}"></div>
+                    <div class="vaultx-item-meta" th:text="${version.fileName}"></div>
+                </div>
+                <div class="text-end">
+                    <div class="vaultx-item-meta" th:text="${#temporals.format(version.uploadedAt, 'dd MMM yyyy')}"></div>
+                    <div class="vaultx-item-meta" th:text="${#temporals.format(version.uploadedAt, 'hh:mm a')}"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/ui-shell.js}"></script>
+</body>
+</html>

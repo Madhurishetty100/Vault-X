@@ -13,8 +13,10 @@
         <div class="container-fluid px-0">
             <a class="navbar-brand fw-bold" th:href="@{/documents}">VaultX</a>
             <div class="vaultx-actions">
-                <a class="btn btn-outline-primary" th:href="@{/documents}">Back</a>
-                <a class="btn btn-primary" th:href="@{'/documents/' + ${document.id} + '/download'}">Download</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents}">Back</a>
+                <a class="btn btn-primary btn-sm" th:href="@{'/documents/' + ${document.id} + '/download'}">Download</a>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">Profile</a>
+                <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Dark mode</button>
             </div>
         </div>
     </nav>
@@ -52,5 +54,6 @@
         </div>
     </section>
 </main>
+<script th:src="@{/js/ui-shell.js}"></script>
 </body>
 </html>

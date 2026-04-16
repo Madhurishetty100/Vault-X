@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Document Workflow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="vaultx-app vaultx-shell">
+<div class="container vaultx-topbar">
+    <nav class="navbar navbar-expand-lg vaultx-nav">
+        <div class="container-fluid px-0">
+            <a class="navbar-brand fw-bold" th:href="@{/documents}">VaultX</a>
+            <div class="vaultx-actions">
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents}">Library</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{'/documents/' + ${document.id} + '/edit'}">Rename</a>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">Profile</a>
+                <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Dark mode</button>
+            </div>
+        </div>
+    </nav>
+</div>
+<main class="container vaultx-page">
+    <div th:if="${successMessage}" class="alert alert-success vaultx-alert mb-4" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger vaultx-alert mb-4" th:text="${errorMessage}"></div>
+
+    <section class="vaultx-hero mb-4">
+        <div class="vaultx-hero-grid">
+            <div>
+                <span class="brand-pill">Document Workflow</span>
+                <h1 class="vaultx-page-title mt-3" th:text="${document.title}">Document workflow</h1>
+                <p class="vaultx-muted mt-3 mb-0" th:text="${document.originalFileName}">file</p>
+                <p class="vaultx-muted mt-2 mb-0">Use these pages in order so the explanation stays simple: rename, share, version, convert, split, then delete.</p>
+            </div>
+            <div class="vaultx-stat-grid">
+                <div class="vaultx-stat">
+                    <div class="vaultx-stat-label">Current Step</div>
+                    <div class="vaultx-stat-value">Hub</div>
+                </div>
+                <div class="vaultx-stat">
+                    <div class="vaultx-stat-label">Next</div>
+                    <div class="vaultx-stat-value vaultx-stat-value--compact">Share</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vaultx-panel">
+        <div class="vaultx-section-title">
+            <div>
+                <div class="vaultx-kicker">Ordered Flow</div>
+                <h2 class="h4 mb-0">Open one task at a time</h2>
+            </div>
+        </div>
+        <div class="vaultx-step-list">
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/edit'}">
+                <span class="vaultx-step-index">1</span>
+                <span class="vaultx-step-copy">
+                    <strong>Rename and metadata</strong>
+                    <small>Update title, file name, and category.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-secondary">Open</span>
+            </a>
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/share'}">
+                <span class="vaultx-step-index">2</span>
+                <span class="vaultx-step-copy">
+                    <strong>Share</strong>
+                    <small>Send the file to another user by email.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-primary">Open</span>
+            </a>
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/version'}">
+                <span class="vaultx-step-index">3</span>
+                <span class="vaultx-step-copy">
+                    <strong>Upload version</strong>
+                    <small>Replace the current file with a newer version.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-dark">Open</span>
+            </a>
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/convert'}">
+                <span class="vaultx-step-index">4</span>
+                <span class="vaultx-step-copy">
+                    <strong>Convert</strong>
+                    <small>Move between PDF, DOCX, text, and image formats.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-dark">Open</span>
+            </a>
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/split'}">
+                <span class="vaultx-step-index">5</span>
+                <span class="vaultx-step-copy">
+                    <strong>Split</strong>
+                    <small>Break a PDF into pages or page ranges.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-dark">Open</span>
+            </a>
+            <a class="vaultx-step-card" th:href="@{'/documents/' + ${document.id} + '/delete'}">
+                <span class="vaultx-step-index">6</span>
+                <span class="vaultx-step-copy">
+                    <strong>Delete</strong>
+                    <small>Move the document to the recycle bin.</small>
+                </span>
+                <span class="btn btn-sm btn-outline-danger">Open</span>
+            </a>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/ui-shell.js}"></script>
+</body>
+</html>

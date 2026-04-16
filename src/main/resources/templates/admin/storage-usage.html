@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Storage Usage - VaultX Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="vaultx-app vaultx-shell">
+<div class="container vaultx-topbar">
+    <nav class="navbar navbar-expand-lg vaultx-nav">
+        <div class="container-fluid px-0">
+            <a class="navbar-brand fw-bold" th:href="@{/admin/dashboard}">VaultX Admin</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/dashboard}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/users}">User Management</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/documents}">Document Monitoring</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/audit-logs}">Audit Logs</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/admin/storage}">Storage</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/security-alerts}">Alerts</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="vaultx-actions">
+                <form th:action="@{/logout}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button class="btn btn-dark" type="submit">Logout</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+</div>
+<main class="container vaultx-page">
+    <section class="vaultx-hero">
+        <div class="vaultx-hero-grid">
+            <div>
+                <span class="brand-pill">Storage Usage</span>
+                <h1 class="vaultx-page-title mt-3">Encrypted storage capacity trends.</h1>
+                <p class="vaultx-muted mt-3 mb-0">Monitor storage usage growth and ensure VaultX remains optimized.</p>
+            </div>
+            <div class="vaultx-dashboard-overview">
+                <div class="vaultx-dashboard-card vaultx-card--yellow">
+                    <div class="vaultx-card-title">Used Storage</div>
+                    <div class="vaultx-card-value" th:text="${#numbers.formatDecimal(storageUsed / 1024 / 1024, 1, 2)} + ' MB'">0 MB</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vaultx-panel mt-4">
+        <div class="vaultx-section-title">
+            <div>
+                <div class="vaultx-kicker">Storage Report</div>
+                <h2 class="h4 mb-0">Encrypted storage by date</h2>
+            </div>
+        </div>
+        <div class="vaultx-chart-wrap mt-3">
+            <canvas id="storageChart"></canvas>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:src="@{/js/theme-toggle.js}"></script>
+<script th:inline="javascript">
+    const reports = /*[[${reports}]]*/ [];
+    const labels = reports.map(r => r.reportDate);
+    const values = reports.map(r => r.totalSizeBytes / 1024 / 1024);
+    new Chart(document.getElementById('storageChart'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Storage Used (MB)',
+                data: values,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: value => value + ' MB'
+                    }
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>

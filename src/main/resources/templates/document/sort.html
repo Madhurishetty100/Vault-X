@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sort Documents</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="vaultx-app vaultx-shell">
+<div class="container vaultx-topbar">
+    <nav class="navbar navbar-expand-lg vaultx-nav">
+        <div class="container-fluid px-0">
+            <a class="navbar-brand fw-bold" th:href="@{/documents}">VaultX</a>
+            <div class="vaultx-actions">
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents}">Library</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents/upload-page}">Upload</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents/search-page}">Search</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/documents/tools}">Tools</a>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">Profile</a>
+                <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Dark mode</button>
+            </div>
+        </div>
+    </nav>
+</div>
+<main class="container vaultx-page">
+    <section class="vaultx-hero mb-4">
+        <div class="vaultx-section-title mb-0">
+            <div>
+                <span class="brand-pill">Arrange</span>
+                <h1 class="vaultx-page-title mt-3">Sort and filter documents</h1>
+                <p class="vaultx-muted mt-3 mb-0">Use the filters on this page to focus the document list without crowding the main library.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="vaultx-search-card mb-4">
+        <form class="row g-3 align-items-end" th:action="@{/documents/sort-page}" method="get">
+            <div class="col-md-5">
+                <label class="form-label">Sort By</label>
+                <select class="form-select" name="sortBy">
+                    <option value="dateDesc" th:selected="${selectedSort == 'dateDesc'}">Newest first</option>
+                    <option value="dateAsc" th:selected="${selectedSort == 'dateAsc'}">Oldest first</option>
+                    <option value="categoryAsc" th:selected="${selectedSort == 'categoryAsc'}">Category A-Z</option>
+                    <option value="categoryDesc" th:selected="${selectedSort == 'categoryDesc'}">Category Z-A</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Category</label>
+                <select class="form-select" name="category">
+                    <option value="ALL" th:selected="${selectedCategory == 'ALL'}">All categories</option>
+                    <option th:each="categoryOption : ${categoryOptions}"
+                            th:value="${categoryOption}"
+                            th:text="${categoryOption}"
+                            th:selected="${selectedCategory == categoryOption}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary btn-sm w-100" type="submit">Apply</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="vaultx-table-card">
+        <div class="vaultx-section-title">
+            <div>
+                <div class="vaultx-kicker">Filtered results</div>
+                <h2 class="h4 mb-0">Documents matching your view</h2>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(documents)}" class="vaultx-empty">No documents match this filter.</div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(documents)}">
+            <table class="table vaultx-table align-middle">
+                <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Uploaded</th>
+                    <th>Version</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="doc : ${documents}">
+                    <td>
+                        <div class="fw-semibold" th:text="${doc.title}"></div>
+                        <div class="vaultx-item-meta">
+                            <span th:text="${doc.customCategory != null and !#strings.isEmpty(doc.customCategory) ? doc.customCategory : doc.category}"></span>
+                            <span> | </span>
+                            <span th:text="${doc.originalFileName}"></span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="vaultx-item-meta" th:text="${#temporals.format(doc.createdAt, 'dd MMM yyyy')}"></div>
+                        <div class="vaultx-item-meta" th:text="${#temporals.format(doc.createdAt, 'hh:mm a')}"></div>
+                    </td>
+                    <td><span class="vaultx-chip" th:text="'V' + ${doc.currentVersion}"></span></td>
+                    <td>
+                        <div class="vaultx-actions vaultx-actions--compact">
+                            <a class="btn btn-sm btn-outline-secondary" th:href="@{'/documents/' + ${doc.id} + '/manage'}">Workflow</a>
+                            <a class="btn btn-sm btn-outline-primary" th:href="@{'/documents/' + ${doc.id} + '/preview'}" target="_blank">View</a>
+                            <a class="btn btn-sm btn-primary" th:href="@{'/documents/' + ${doc.id} + '/download'}">Download</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/ui-shell.js}"></script>
+</body>
+</html>

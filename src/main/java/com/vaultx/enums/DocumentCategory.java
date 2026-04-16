@@ -9,5 +9,13 @@ public enum DocumentCategory {
     LICENSE,
     INSURANCE,
     BANK,
+    NOTES,
+    BILLS,
+    TAX,
+    MEDICAL,
+    PROPERTY,
+    EDUCATION,
+    WORK,
+    RECEIPT,
     OTHER
 }

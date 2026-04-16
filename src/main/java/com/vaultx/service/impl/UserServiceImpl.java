@@ -6,7 +6,9 @@ import com.vaultx.enums.Role;
 import com.vaultx.repository.UserRepository;
 import com.vaultx.service.UserService;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -39,7 +41,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User getById(Long id) {
-        return userRepository.findById(id)
+        return userRepository.findById(Objects.requireNonNull(id, "id"))
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
@@ -58,5 +60,39 @@ public class UserServiceImpl implements UserService {
         User user = getByEmail(email);
         user.setPassword(passwordEncoder.encode(rawPassword));
         userRepository.save(user);
+    }
+
+    @Override
+    public User updateProfile(Long userId, String fullName, MultipartFile profilePicture) {
+        byte[] pictureBytes = null;
+        String pictureContentType = null;
+        if (profilePicture != null && !profilePicture.isEmpty()) {
+            try {
+                pictureBytes = profilePicture.getBytes();
+                pictureContentType = profilePicture.getContentType();
+            } catch (Exception exception) {
+                throw new IllegalStateException("Failed to save profile picture", exception);
+            }
+        }
+        return updateProfilePicture(userId, fullName, pictureBytes, pictureContentType);
+    }
+
+    @Override
+    public User updateProfilePicture(Long userId, String fullName, byte[] profilePicture, String contentType) {
+        User user = getById(userId);
+        String sanitizedName = fullName == null ? "" : fullName.trim();
+        if (sanitizedName.isEmpty()) {
+            throw new IllegalArgumentException("Full name cannot be empty");
+        }
+        user.setFullName(sanitizedName);
+        if (profilePicture != null && profilePicture.length > 0) {
+            String normalizedContentType = contentType == null ? "" : contentType.toLowerCase();
+            if (!normalizedContentType.startsWith("image/")) {
+                throw new IllegalArgumentException("Profile picture must be an image");
+            }
+            user.setProfilePicture(profilePicture);
+            user.setProfilePictureContentType(contentType);
+        }
+        return userRepository.save(user);
     }
 }

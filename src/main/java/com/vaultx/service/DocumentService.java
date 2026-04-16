@@ -23,6 +23,18 @@ public interface DocumentService {
 
     Document convertImageToPdf(Long documentId, User user, String title, String signerName);
 
+    Document convertPdfToDocxDocument(Long documentId, User user, String title);
+
+    Document convertPdfToTextDocument(Long documentId, User user, String title);
+
+    List<Document> splitPdfDocument(Long documentId, User user);
+
+    Document splitPdfDocument(Long documentId, User user, int startPage, int endPage, String title);
+
+    Document splitPdfDocument(Long documentId, User user, String pageSelection, String title);
+
+    int getPdfPageCount(Long documentId, User user);
+
     Document updateVersion(Long documentId, User user, MultipartFile file);
 
     byte[] download(Long documentId, User user);

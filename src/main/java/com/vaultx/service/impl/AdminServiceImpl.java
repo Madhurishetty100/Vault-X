@@ -1,14 +1,18 @@
 package com.vaultx.service.impl;
 
+import com.vaultx.entity.AuditLog;
 import com.vaultx.entity.Document;
 import com.vaultx.entity.StorageReport;
 import com.vaultx.entity.User;
+import com.vaultx.enums.Role;
+import com.vaultx.repository.AuditLogRepository;
 import com.vaultx.repository.DocumentRepository;
 import com.vaultx.repository.StorageReportRepository;
 import com.vaultx.repository.UserRepository;
 import com.vaultx.service.AdminService;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +23,7 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
     private final DocumentRepository documentRepository;
     private final StorageReportRepository storageReportRepository;
+    private final AuditLogRepository auditLogRepository;
 
     @Override
     public List<User> getAllUsers() {
@@ -53,5 +58,108 @@ public class AdminServiceImpl implements AdminService {
         report.setTotalSizeBytes(documentRepository.findAll().stream().mapToLong(Document::getSizeInBytes).sum());
         report.setActiveUsers((long) userRepository.findAll().size());
         storageReportRepository.save(report);
+    }
+
+    @Override
+    public void toggleUserLock(Long userId) {
+        Long id = java.util.Objects.requireNonNull(userId, "userId");
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.setAccountNonLocked(!user.isAccountNonLocked());
+        userRepository.save(user);
+    }
+
+    @Override
+    public long getTotalUsers() {
+        return userRepository.count();
+    }
+
+    @Override
+    public long getActiveUsers() {
+        // For simplicity, count users who are not locked
+        return userRepository.findAll().stream().filter(User::isAccountNonLocked).count();
+    }
+
+    @Override
+    public long getTotalDocuments() {
+        return documentRepository.count();
+    }
+
+    @Override
+    public long getStorageUsed() {
+        return documentRepository.findAll().stream().mapToLong(Document::getSizeInBytes).sum();
+    }
+
+    @Override
+    public long getFailedLoginAttempts() {
+        return auditLogRepository.findAll().stream()
+                .filter(log -> "FAILED_LOGIN".equals(log.getAction()))
+                .count();
+    }
+
+    @Override
+    public List<String> getSecurityAlerts() {
+        List<String> alerts = userRepository.findAll().stream()
+                .filter(user -> user.getFailedLoginAttempts() > 3)
+                .map(user -> "User " + user.getEmail() + " has " + user.getFailedLoginAttempts() + " failed login attempts.")
+                .collect(Collectors.toList());
+        // Add more alerts if needed
+        return alerts;
+    }
+
+    @Override
+    public List<User> searchUsers(String query) {
+        return userRepository.findByFullNameContainingIgnoreCaseOrEmailContainingIgnoreCase(query, query);
+    }
+
+    @Override
+    public void changeUserRole(Long userId, Role role) {
+        Long id = java.util.Objects.requireNonNull(userId, "userId");
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (role == Role.ROLE_ADMIN && !"vaultx89@gmail.com".equalsIgnoreCase(user.getEmail())) {
+            throw new IllegalArgumentException("Admin role can only be assigned to vaultx89@gmail.com");
+        }
+        user.setRole(role);
+        userRepository.save(user);
+    }
+
+    @Override
+    @SuppressWarnings("null")
+    public void deleteUser(Long userId) {
+        Long id = java.util.Objects.requireNonNull(userId, "userId");
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        userRepository.delete(user);
+    }
+
+    @Override
+    public List<Document> getDocumentsByType(String type) {
+        String normalizedType = type == null ? "" : type;
+        return documentRepository.findAll().stream()
+                .filter(doc -> normalizedType.equalsIgnoreCase(doc.getContentType()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Document> searchDocumentsByUser(String userEmail) {
+        String normalizedEmail = userEmail == null ? "" : userEmail;
+        return documentRepository.findAll().stream()
+                .filter(doc -> doc.getOwner() != null && normalizedEmail.equalsIgnoreCase(doc.getOwner().getEmail()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @SuppressWarnings("null")
+    public void deleteDocument(Long docId) {
+        Long id = java.util.Objects.requireNonNull(docId, "docId");
+        Document doc = documentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        documentRepository.delete(doc);
+    }
+
+    @Override
+    public List<AuditLog> getAllAuditLogs() {
+        return auditLogRepository.findAllWithUserOrderByCreatedAtDesc();
     }
 }

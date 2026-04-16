@@ -13,10 +13,12 @@
         <div class="container-fluid px-0">
             <a class="navbar-brand fw-bold" th:href="@{/}">VaultX</a>
             <div class="vaultx-actions">
-                <a class="btn btn-outline-primary" th:href="@{/}">Dashboard</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/}">Dashboard</a>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">Profile</a>
+                <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Dark mode</button>
                 <form th:action="@{/logout}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button class="btn btn-dark" type="submit">Logout</button>
+                    <button class="btn btn-dark btn-sm" type="submit">Logout</button>
                 </form>
             </div>
         </div>
@@ -52,7 +54,26 @@
 
     <div class="row g-4">
         <div class="col-xl-4">
-            <section class="vaultx-panel h-100">
+            <section class="vaultx-panel mb-4 vaultx-sticky">
+                <div class="vaultx-section-title">
+                    <div>
+                        <div class="vaultx-kicker">Quick Links</div>
+                        <h2 class="h4 mb-0">Tools and sections</h2>
+                    </div>
+                </div>
+                <div class="vaultx-sidebar-nav">
+                    <button class="btn btn-sm btn-outline-secondary w-100 text-start vaultx-sidebar-toggle" type="button" data-doc-toggle="main-tools" aria-expanded="false">Open tools page</button>
+                    <a class="vaultx-sidebar-link" href="#upload"><span class="vaultx-sidebar-icon">↑</span><span>Upload</span></a>
+                    <a class="vaultx-sidebar-link" href="#search"><span class="vaultx-sidebar-icon">⌕</span><span>Search</span></a>
+                    <a class="vaultx-sidebar-link" href="#arrange"><span class="vaultx-sidebar-icon">⇅</span><span>Sort & Filter</span></a>
+                    <a class="vaultx-sidebar-link" href="#tools"><span class="vaultx-sidebar-icon">⚙</span><span>Tools</span></a>
+                    <a class="vaultx-sidebar-link" href="#library"><span class="vaultx-sidebar-icon">▣</span><span>Library</span></a>
+                    <a class="vaultx-sidebar-link" href="#shared"><span class="vaultx-sidebar-icon">⇪</span><span>Shared</span></a>
+                    <a class="vaultx-sidebar-link" href="#recycle"><span class="vaultx-sidebar-icon">⌫</span><span>Recycle Bin</span></a>
+                </div>
+            </section>
+
+            <section class="vaultx-panel h-100" id="upload" data-doc-section="main-tools" hidden>
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">Upload</div>
@@ -76,6 +97,14 @@
                             <option value="LICENSE">License</option>
                             <option value="INSURANCE">Insurance</option>
                             <option value="BANK">Bank</option>
+                            <option value="NOTES">Notes</option>
+                            <option value="BILLS">Bills</option>
+                            <option value="TAX">Tax</option>
+                            <option value="MEDICAL">Medical</option>
+                            <option value="PROPERTY">Property</option>
+                            <option value="EDUCATION">Education</option>
+                            <option value="WORK">Work</option>
+                            <option value="RECEIPT">Receipt</option>
                             <option value="OTHER">Other / Custom</option>
                         </select>
                     </div>
@@ -96,21 +125,21 @@
             </section>
         </div>
         <div class="col-xl-8">
-            <section class="vaultx-search-card mb-4">
+            <section class="vaultx-search-card mb-4" id="search" data-doc-section="main-tools" hidden>
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">AI Search</div>
-                        <h2 class="h4 mb-0">Find text inside PDFs</h2>
+                        <h2 class="h4 mb-0">Find document names and PDF text</h2>
                     </div>
                 </div>
                 <form class="vaultx-inline-form" th:action="@{/documents/search}" method="get">
-                    <input class="form-control flex-grow-1" name="keyword" placeholder="Search by name, keyword, or phrase inside a PDF">
+                    <input class="form-control flex-grow-1" name="keyword" placeholder="Search by file name, title, or phrase inside a PDF">
                     <button class="btn btn-primary">Search Vault</button>
                 </form>
-                <p class="vaultx-muted mt-3 mb-0">PDF content is extracted with Apache PDFBox and made available for fast vault-wide lookup.</p>
+                <p class="vaultx-muted mt-3 mb-0">We search titles, file names, custom categories, and extracted PDF text so document lookup feels fast and natural.</p>
             </section>
 
-            <section class="vaultx-search-card mb-4">
+            <section class="vaultx-search-card mb-4" id="arrange" data-doc-section="main-tools" hidden>
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">Arrange</div>
@@ -143,53 +172,64 @@
                 </form>
             </section>
 
-            <section class="vaultx-search-card mb-4">
+            <section class="vaultx-search-card mb-4" id="tools">
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">Tools</div>
-                        <h2 class="h4 mb-0">Merge PDFs</h2>
+                        <h2 class="h4 mb-0">Quick actions</h2>
                     </div>
                 </div>
-                <form th:action="@{/documents/merge-pdf}" th:object="${mergePdfRequest}" method="post">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Merged Document Title</label>
-                            <input class="form-control" th:field="*{title}" placeholder="Combined semester records">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Signer Name</label>
-                            <input class="form-control" th:field="*{signerName}" placeholder="Your name or authority">
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label">Select PDF Documents</label>
-                            <div class="vaultx-checkbox-grid">
-                                <label class="vaultx-check-card"
-                                       th:each="doc : ${documents}"
-                                       th:if="${doc.contentType == 'application/pdf' or #strings.endsWith(#strings.toLowerCase(doc.originalFileName), '.pdf')}">
-                                    <input type="checkbox" th:field="*{documentIds}" th:value="${doc.id}">
-                                    <span>
-                                        <strong th:text="${doc.title}">Document</strong>
-                                        <small th:text="${doc.originalFileName}">file.pdf</small>
-                                    </span>
-                                </label>
-                            </div>
-                            <div class="vaultx-empty mt-3"
-                                 th:if="${#lists.isEmpty(documents.?[contentType == 'application/pdf'])}">
-                                Upload at least two PDF files to use merge.
-                            </div>
-                        </div>
-                    </div>
-                    <button class="btn btn-primary mt-4" type="submit">Merge Selected PDFs</button>
-                </form>
+                <p class="vaultx-muted mb-3">Open a task-specific page so the action you need is front and center.</p>
+                <div class="vaultx-tool-grid">
+                    <a class="vaultx-tool-card vaultx-tool-card--blue" th:href="@{/documents/tools/merge}">
+                        <span class="vaultx-tool-icon">M</span>
+                        <span class="vaultx-tool-copy">
+                            <strong>Merge PDFs</strong>
+                            <small>Combine multiple PDFs into one file.</small>
+                        </span>
+                    </a>
+                    <a class="vaultx-tool-card vaultx-tool-card--green" th:href="@{/documents/tools/convert}">
+                        <span class="vaultx-tool-icon">C</span>
+                        <span class="vaultx-tool-copy">
+                            <strong>Convert Files</strong>
+                            <small>Move between PDF, DOCX, text, and image formats.</small>
+                        </span>
+                    </a>
+                    <a class="vaultx-tool-card vaultx-tool-card--pink" th:href="@{/documents/tools/split}">
+                        <span class="vaultx-tool-icon">S</span>
+                        <span class="vaultx-tool-copy">
+                            <strong>Split PDF</strong>
+                            <small>Extract pages into separate PDFs or one range.</small>
+                        </span>
+                    </a>
+                </div>
             </section>
 
-            <section class="vaultx-table-card mb-4">
+            <section class="vaultx-table-card mb-4" id="library">
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">Library</div>
                         <h2 class="h4 mb-0">My documents</h2>
                     </div>
+                </div>
+                <div class="vaultx-section-subtitle">Browse by category folder. Custom categories appear here automatically as soon as you save them.</div>
+                <div class="vaultx-folder-grid" th:if="${!#lists.isEmpty(categoryFolders)}">
+                    <a class="vaultx-folder-card"
+                       th:each="folder : ${categoryFolders}"
+                       th:classappend="' ' + ${folder.accentClass}"
+                       th:href="@{/documents(sortBy=${selectedSort}, category=${folder.filterValue})}">
+                        <div class="vaultx-folder-head">
+                            <span class="vaultx-folder-icon" th:text="${folder.iconLabel}">ID</span>
+                            <span class="vaultx-folder-meta" th:text="${folder.documents.size()} + ' files'">0 files</span>
+                        </div>
+                        <div class="vaultx-folder-name" th:text="${folder.folderName}">Folder</div>
+                        <div class="vaultx-folder-list">
+                            <span th:each="folderDoc, iterStat : ${folder.documents}"
+                                  th:if="${iterStat.index < 3}"
+                                  th:text="${folderDoc.title}">Document</span>
+                            <span th:if="${folder.documents.size() > 3}">+ more</span>
+                        </div>
+                    </a>
                 </div>
                 <div th:if="${#lists.isEmpty(documents)}" class="vaultx-empty">Your secure document library is empty right now.</div>
                 <div class="table-responsive" th:if="${!#lists.isEmpty(documents)}">
@@ -199,12 +239,12 @@
                             <th>Document</th>
                             <th>Uploaded</th>
                             <th>Version</th>
-                            <th>Share Access</th>
                             <th>Actions</th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="doc : ${documents}">
+                        <tr th:each="doc : ${documents}"
+                            th:with="isPdf=${doc.contentType != null and #strings.startsWith(#strings.toLowerCase(doc.contentType), 'application/pdf') or #strings.endsWith(#strings.toLowerCase(doc.originalFileName), '.pdf')}">
                             <td>
                                 <div class="fw-semibold" th:text="${doc.title}"></div>
                                 <div class="vaultx-item-meta">
@@ -219,38 +259,12 @@
                             </td>
                             <td><span class="vaultx-chip" th:text="'V' + ${doc.currentVersion}"></span></td>
                             <td>
-                                <form class="vaultx-inline-form" th:action="@{'/documents/' + ${doc.id} + '/share'}" method="post">
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                    <input type="email" class="form-control form-control-sm" name="recipientEmail" placeholder="user@email.com" required>
-                                    <select class="form-select form-select-sm" name="permission">
-                                        <option value="VIEW">VIEW</option>
-                                        <option value="DOWNLOAD">DOWNLOAD</option>
-                                    </select>
-                                    <button class="btn btn-sm btn-outline-primary" type="submit">Share</button>
-                                </form>
-                            </td>
-                            <td>
-                                <div class="vaultx-actions">
-                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{'/documents/' + ${doc.id} + '/edit'}">Edit</a>
-                                    <form th:if="${doc.contentType != null and #strings.startsWith(#strings.toLowerCase(doc.contentType), 'image/')}"
-                                          th:action="@{'/documents/' + ${doc.id} + '/convert-to-pdf'}"
-                                          method="post">
-                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                        <input type="hidden" name="title" th:value="${doc.title + ' PDF'}">
-                                        <button class="btn btn-sm btn-outline-dark" type="submit">Image to PDF</button>
-                                    </form>
+                                <div class="vaultx-actions vaultx-actions--compact">
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{'/documents/' + ${doc.id} + '/manage'}">Workflow</a>
                                     <a class="btn btn-sm btn-outline-primary" th:href="@{'/documents/' + ${doc.id} + '/preview'}" target="_blank">View</a>
                                     <a class="btn btn-sm btn-primary" th:href="@{'/documents/' + ${doc.id} + '/download'}">Download</a>
-                                    <form th:action="@{'/documents/' + ${doc.id} + '/delete'}" method="post">
-                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                                    </form>
+                                    <a class="btn btn-sm btn-outline-danger" th:href="@{'/documents/' + ${doc.id} + '/delete'}">Delete</a>
                                 </div>
-                                <form th:action="@{'/documents/' + ${doc.id} + '/version'}" method="post" enctype="multipart/form-data" class="vaultx-inline-form mt-2">
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                    <input type="file" class="form-control form-control-sm" name="file" required>
-                                    <button class="btn btn-sm btn-outline-dark" type="submit">Upload New Version</button>
-                                </form>
                             </td>
                         </tr>
                         </tbody>
@@ -259,7 +273,7 @@
             </section>
 
             <div class="vaultx-mini-grid">
-                <section class="vaultx-panel">
+                <section class="vaultx-panel" id="shared">
                     <div class="vaultx-section-title">
                         <div>
                             <div class="vaultx-kicker">Incoming Shares</div>
@@ -287,7 +301,7 @@
                         </div>
                     </div>
                 </section>
-                <section class="vaultx-panel">
+                <section class="vaultx-panel" id="recycle">
                     <div class="vaultx-section-title">
                         <div>
                             <div class="vaultx-kicker">Recovery</div>
@@ -312,6 +326,7 @@
         </div>
     </div>
 </main>
+<script th:src="@{/js/ui-shell.js}"></script>
 <script th:src="@{/js/document-category.js}"></script>
 </body>
 </html>

@@ -1,21 +1,5 @@
 package com.vaultx.controller;
 
-import com.vaultx.dto.ForgotPasswordRequest;
-import com.vaultx.dto.LoginRequest;
-import com.vaultx.dto.OtpRequest;
-import com.vaultx.dto.RegistrationRequest;
-import com.vaultx.dto.ResetPasswordRequest;
-import com.vaultx.entity.User;
-import com.vaultx.enums.OtpPurpose;
-import com.vaultx.security.CustomUserDetails;
-import com.vaultx.security.CustomUserDetailsService;
-import com.vaultx.service.AuditService;
-import com.vaultx.service.OtpService;
-import com.vaultx.service.UserService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -29,6 +13,26 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.vaultx.dto.ForgotPasswordRequest;
+import com.vaultx.dto.LoginRequest;
+import com.vaultx.dto.OtpRequest;
+import com.vaultx.dto.RegistrationRequest;
+import com.vaultx.dto.ResetPasswordRequest;
+import com.vaultx.entity.User;
+import com.vaultx.enums.OtpPurpose;
+import com.vaultx.enums.OtpValidationResult;
+import com.vaultx.enums.Role;
+import com.vaultx.security.CustomUserDetails;
+import com.vaultx.security.CustomUserDetailsService;
+import com.vaultx.service.AuditService;
+import com.vaultx.service.OtpService;
+import com.vaultx.service.UserService;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @Controller
 @RequiredArgsConstructor
@@ -49,6 +53,47 @@ public class AuthController {
             model.addAttribute("loginRequest", new LoginRequest());
         }
         return "auth/login";
+    }
+
+    @GetMapping("/admin/login")
+    public String adminLoginPage(Model model) {
+        if (!model.containsAttribute("loginRequest")) {
+            model.addAttribute("loginRequest", new LoginRequest());
+        }
+        return "auth/admin-login";
+    }
+
+    @PostMapping("/admin/login")
+    public String adminLogin(@Valid @ModelAttribute LoginRequest loginRequest,
+                             BindingResult bindingResult,
+                             HttpSession session,
+                             HttpServletRequest request,
+                             RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            return "auth/admin-login";
+        }
+        try {
+            User user = userService.getByEmail(loginRequest.getEmail());
+            if (user.getRole() != Role.ROLE_ADMIN) {
+                bindingResult.rejectValue("email", "email.notAdmin", "Admin access is required to sign in here.");
+                return "auth/admin-login";
+            }
+            if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
+                bindingResult.reject("password.invalid", "Invalid email or password");
+                return "auth/admin-login";
+            }
+            otpService.generateAndSendOtp(user, OtpPurpose.LOGIN);
+            session.setAttribute(PENDING_LOGIN_EMAIL, user.getEmail());
+            auditService.log(user, "OTP_SENT", "OTP sent for admin login", request.getRemoteAddr());
+            redirectAttributes.addFlashAttribute("successMessage", "OTP sent to your email.");
+            return "redirect:/verify-otp";
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/admin/login";
+        } catch (IllegalArgumentException exception) {
+            bindingResult.rejectValue("email", "email.notFound", "No admin account found for this email. Contact the system administrator.");
+            return "auth/admin-login";
+        }
     }
 
     @GetMapping("/register")
@@ -79,7 +124,8 @@ public class AuthController {
     public String resetPasswordPage(HttpSession session,
                                     Model model,
                                     RedirectAttributes redirectAttributes) {
-        String email = (String) session.getAttribute(PENDING_RESET_EMAIL);
+        Object pendingResetEmail = session.getAttribute(PENDING_RESET_EMAIL);
+        String email = pendingResetEmail instanceof String value ? value : null;
         if (email == null) {
             redirectAttributes.addFlashAttribute("errorMessage", "Start with Forgot Password to receive a reset OTP.");
             return "redirect:/forgot-password";
@@ -128,6 +174,9 @@ public class AuthController {
             auditService.log(user, "OTP_SENT", "OTP sent for login", request.getRemoteAddr());
             redirectAttributes.addFlashAttribute("successMessage", "OTP sent to your email.");
             return "redirect:/verify-otp";
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/login";
         } catch (IllegalArgumentException exception) {
             bindingResult.rejectValue("email", "email.notFound", "No account found for this email. Don't have an account? Create one.");
             return "auth/login";
@@ -150,6 +199,9 @@ public class AuthController {
             auditService.log(user, "PASSWORD_RESET_OTP_SENT", "Password reset OTP sent", request.getRemoteAddr());
             redirectAttributes.addFlashAttribute("successMessage", "Password reset OTP sent to your email.");
             return "redirect:/reset-password";
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/forgot-password";
         } catch (IllegalArgumentException exception) {
             bindingResult.rejectValue("email", "email.notFound", "No account found for this email. Don't have an account? Create one.");
             return "auth/forgot-password";
@@ -162,15 +214,21 @@ public class AuthController {
                             HttpSession session,
                             HttpServletRequest request,
                             RedirectAttributes redirectAttributes) {
-        String email = (String) session.getAttribute(PENDING_LOGIN_EMAIL);
+        Object pendingLoginEmail = session.getAttribute(PENDING_LOGIN_EMAIL);
+        String email = pendingLoginEmail instanceof String value ? value : null;
         if (email == null) {
             bindingResult.reject("otp.session", "Login session expired. Please login again.");
             return "auth/verify-otp";
         }
         try {
             User user = userService.getByEmail(email);
-            if (!otpService.validateOtp(user, otpRequest.getOtp(), OtpPurpose.LOGIN)) {
-                bindingResult.reject("otp.invalid", "Invalid or expired OTP");
+            OtpValidationResult validationResult = otpService.validateOtp(user, otpRequest.getOtp(), OtpPurpose.LOGIN);
+            if (validationResult != OtpValidationResult.VALID) {
+                if (validationResult == OtpValidationResult.EXPIRED) {
+                    bindingResult.reject("otp.expired", "OTP expired. Please regenerate OTP by logging in again.");
+                } else {
+                    bindingResult.reject("otp.invalid", "Invalid OTP. Please try again.");
+                }
                 return "auth/verify-otp";
             }
             CustomUserDetails userDetails = (CustomUserDetails) userDetailsService.loadUserByUsername(user.getEmail());
@@ -195,7 +253,8 @@ public class AuthController {
                                 HttpServletRequest request,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
-        String email = (String) session.getAttribute(PENDING_RESET_EMAIL);
+        Object pendingResetEmail = session.getAttribute(PENDING_RESET_EMAIL);
+        String email = pendingResetEmail instanceof String value ? value : null;
         if (email == null) {
             redirectAttributes.addFlashAttribute("errorMessage", "Your password reset session expired. Please try again.");
             return "redirect:/forgot-password";
@@ -209,8 +268,13 @@ public class AuthController {
         }
         try {
             User user = userService.getByEmail(email);
-            if (!otpService.validateOtp(user, resetPasswordRequest.getOtp(), OtpPurpose.PASSWORD_RESET)) {
-                bindingResult.rejectValue("otp", "otp.invalid", "Invalid or expired OTP.");
+            OtpValidationResult validationResult = otpService.validateOtp(user, resetPasswordRequest.getOtp(), OtpPurpose.PASSWORD_RESET);
+            if (validationResult != OtpValidationResult.VALID) {
+                if (validationResult == OtpValidationResult.EXPIRED) {
+                    bindingResult.rejectValue("otp", "otp.expired", "OTP expired. Please regenerate OTP.");
+                } else {
+                    bindingResult.rejectValue("otp", "otp.invalid", "Invalid OTP.");
+                }
                 return "auth/reset-password";
             }
             userService.updatePassword(email, resetPasswordRequest.getPassword());
@@ -219,7 +283,8 @@ public class AuthController {
             redirectAttributes.addFlashAttribute("successMessage", "Password reset successful. Please login with your new password.");
             return "redirect:/login";
         } catch (IllegalArgumentException exception) {
-            bindingResult.reject("reset.invalid", exception.getMessage());
+            String message = exception.getMessage() == null ? "Password reset failed." : exception.getMessage();
+            bindingResult.reject("reset.invalid", message);
             return "auth/reset-password";
         }
     }

@@ -14,6 +14,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 
     List<Document> findByOwnerAndDeletedTrueOrderByUpdatedAtDesc(User owner);
 
+    List<Document> findByDeletedFalseOrderByUpdatedAtDesc();
+
     List<Document> findByExtractedTextContainingIgnoreCaseAndDeletedFalse(String keyword);
 
     Optional<Document> findByQrTokenAndDeletedFalse(String qrToken);

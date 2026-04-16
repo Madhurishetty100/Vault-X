@@ -9,6 +9,7 @@ import lombok.Setter;
 public class DocumentUpdateRequest {
 
     private String title;
+    private String originalFileName;
     private DocumentCategory category;
     private String customCategory;
 }
