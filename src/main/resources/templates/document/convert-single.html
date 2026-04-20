@@ -26,9 +26,10 @@
                                             isPdf=${lowerType == 'application/pdf' or #strings.endsWith(lowerName, '.pdf')},
                                             isDocx=${lowerType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or #strings.endsWith(lowerName, '.docx')},
                                             isDoc=${lowerType == 'application/msword' or #strings.endsWith(lowerName, '.doc')},
+                                            isPpt=${lowerType == 'application/vnd.ms-powerpoint' or lowerType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation' or #strings.endsWith(lowerName, '.ppt') or #strings.endsWith(lowerName, '.pptx')},
                                             isImage=${#strings.startsWith(lowerType, 'image/')},
                                             isText=${#strings.startsWith(lowerType, 'text/') or #strings.endsWith(lowerName, '.txt') or #strings.endsWith(lowerName, '.md') or #strings.endsWith(lowerName, '.csv') or #strings.endsWith(lowerName, '.log')},
-                                            fileTypeLabel=${isPdf ? 'PDF' : (isDocx ? 'DOCX' : (isDoc ? 'DOC' : (isImage ? 'IMAGE' : (isText ? 'TEXT' : 'FILE'))))}">
+                                            fileTypeLabel=${isPdf ? 'PDF' : (isDocx ? 'DOCX' : (isDoc ? 'DOC' : (isPpt ? 'PPT/PPTX' : (isImage ? 'IMAGE' : (isText ? 'TEXT' : 'FILE')))))}">
     <div th:if="${successMessage}" class="alert alert-success vaultx-alert mb-4" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert-danger vaultx-alert mb-4" th:text="${errorMessage}"></div>
 
@@ -60,13 +61,13 @@
                 <h2 class="h4 mb-0">Choose one conversion</h2>
             </div>
         </div>
-        <p class="vaultx-muted">DOCX, image, and text files can become PDFs. PDFs can become text or DOCX. Scanned PDFs need OCR before text extraction works well.</p>
+        <p class="vaultx-muted">DOCX, PowerPoint, image, and text files can become PDFs. PDFs can become text or DOCX. Scanned PDFs need OCR before text extraction works well.</p>
         <div class="vaultx-action-grid">
-            <form th:if="${isImage or isText or isDocx or isDoc}" th:action="@{'/documents/' + ${document.id} + '/convert-to-pdf'}" method="post" class="vaultx-action-card">
+            <form th:if="${isImage or isText or isDocx or isDoc or isPpt}" th:action="@{'/documents/' + ${document.id} + '/convert-to-pdf'}" method="post" class="vaultx-action-card">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input type="hidden" name="title" th:value="${document.title + ' PDF'}">
                 <div>
-                    <strong th:text="${isDocx ? 'DOCX to PDF' : (isDoc ? 'DOC to PDF' : (isImage ? 'Image to PDF' : 'Text to PDF'))}">To PDF</strong>
+                    <strong th:text="${isDocx ? 'DOCX to PDF' : (isDoc ? 'DOC to PDF' : (isPpt ? 'PPT to PDF' : (isImage ? 'Image to PDF' : 'Text to PDF')))}">To PDF</strong>
                     <p class="mb-0 vaultx-muted">Create a PDF copy of this file.</p>
                 </div>
                 <button class="btn btn-outline-dark" type="submit">Convert</button>

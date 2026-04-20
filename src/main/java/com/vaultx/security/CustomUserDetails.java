@@ -1,6 +1,7 @@
 package com.vaultx.security;
 
 import com.vaultx.entity.User;
+import com.vaultx.enums.Role;
 import java.util.Collection;
 import java.util.List;
 import lombok.Getter;
@@ -24,7 +25,8 @@ public class CustomUserDetails implements UserDetails {
         this.password = user.getPassword();
         this.enabled = user.isEmailVerified();
         this.accountNonLocked = user.isAccountNonLocked();
-        this.authorities = List.of(new SimpleGrantedAuthority(user.getRole().name()));
+        Role role = user.getRole() == null ? Role.ROLE_USER : user.getRole();
+        this.authorities = List.of(new SimpleGrantedAuthority(role.name()));
     }
 
     @Override

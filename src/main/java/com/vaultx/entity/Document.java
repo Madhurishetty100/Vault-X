@@ -75,4 +75,7 @@ public class Document extends BaseEntity {
 
     @OneToMany(mappedBy = "document", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<SharedDocument> sharedDocuments = new ArrayList<>();
+
+    @OneToOne(mappedBy = "document", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private DigitalSignature digitalSignature;
 }

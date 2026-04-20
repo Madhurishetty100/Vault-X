@@ -6,7 +6,6 @@ import java.util.Collections;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.web.context.WebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -20,13 +19,11 @@ public class AccessUrlLogger {
 
     private final WebServerApplicationContext webServerApplicationContext;
 
-    @Value("${vaultx.app.base-url:http://localhost:8080}")
-    private String baseUrl;
-
     @Bean
     ApplicationRunner logAccessUrls() {
         return args -> {
             int port = webServerApplicationContext.getWebServer().getPort();
+            String baseUrl = "http://localhost:" + port;
             log.info("VaultX started successfully.");
             log.info("Local access: http://localhost:{}", port);
             log.info("Configured base URL: {}", baseUrl);

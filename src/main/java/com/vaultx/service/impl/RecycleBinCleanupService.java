@@ -2,6 +2,7 @@ package com.vaultx.service.impl;
 
 import com.vaultx.entity.Document;
 import com.vaultx.entity.RecycleBin;
+import com.vaultx.repository.DigitalSignatureRepository;
 import com.vaultx.repository.DocumentRepository;
 import com.vaultx.repository.RecycleBinRepository;
 import java.time.LocalDateTime;
@@ -17,6 +18,7 @@ public class RecycleBinCleanupService {
 
     private final RecycleBinRepository recycleBinRepository;
     private final DocumentRepository documentRepository;
+    private final DigitalSignatureRepository digitalSignatureRepository;
 
     @Scheduled(cron = "0 0 2 * * *")
     @Transactional
@@ -32,6 +34,8 @@ public class RecycleBinCleanupService {
             recycleBinRepository.delete(recycleBin);
             recycleBinRepository.flush();
             if (document != null) {
+                digitalSignatureRepository.deleteByDocumentId(document.getId());
+                digitalSignatureRepository.flush();
                 documentRepository.delete(document);
                 documentRepository.flush();
             }

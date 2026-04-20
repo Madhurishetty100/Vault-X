@@ -13,6 +13,7 @@ import com.vaultx.service.DocumentService;
 import com.vaultx.service.UserService;
 import com.vaultx.util.QrCodeGenerator;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,7 +23,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Controller
 @RequestMapping("/documents")
@@ -47,9 +48,6 @@ public class DocumentController {
     private final DocumentService documentService;
     private final UserService userService;
     private final QrCodeGenerator qrCodeGenerator;
-
-    @Value("${vaultx.app.base-url:http://localhost:8080}")
-    private String baseUrl;
 
     @GetMapping
     public String documentsPage(@AuthenticationPrincipal CustomUserDetails principal,
@@ -194,8 +192,14 @@ public class DocumentController {
                                     RedirectAttributes redirectAttributes) {
         User user = currentUser(principal);
         try {
-            documentService.convertImageToPdf(id, user, title, signerName);
-            redirectAttributes.addFlashAttribute("successMessage", "Document converted to PDF and saved in your vault.");
+            Document document = documentService.getAccessibleDocument(id, user);
+            if (isPowerPointDocument(document)) {
+                documentService.convertPresentationToPdf(id, user, title);
+                redirectAttributes.addFlashAttribute("successMessage", "PowerPoint converted to PDF and saved in your vault.");
+            } else {
+                documentService.convertImageToPdf(id, user, title, signerName);
+                redirectAttributes.addFlashAttribute("successMessage", "Document converted to PDF and saved in your vault.");
+            }
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
@@ -443,10 +447,16 @@ public class DocumentController {
     @GetMapping("/{id}/qr")
     public void qr(@AuthenticationPrincipal CustomUserDetails principal,
                    @PathVariable Long id,
+                   HttpServletRequest request,
                    HttpServletResponse response) throws IOException {
         User user = currentUser(principal);
         Document document = documentService.getAccessibleDocument(id, user);
-        byte[] png = qrCodeGenerator.generatePng(baseUrl + "/documents/public/" + document.getQrToken() + "/view");
+        String qrTarget = ServletUriComponentsBuilder.fromRequestUri(request)
+                .replacePath(request.getContextPath() + "/documents/public/" + document.getQrToken() + "/view")
+                .replaceQuery(null)
+                .build()
+                .toUriString();
+        byte[] png = qrCodeGenerator.generatePng(qrTarget);
         response.setContentType(MediaType.IMAGE_PNG_VALUE);
         response.getOutputStream().write(png);
     }
@@ -662,5 +672,14 @@ public class DocumentController {
             builder.append('X');
         }
         return builder.toString();
+    }
+
+    private boolean isPowerPointDocument(Document document) {
+        String contentType = document.getContentType() == null ? "" : document.getContentType().toLowerCase();
+        String fileName = document.getOriginalFileName() == null ? "" : document.getOriginalFileName().toLowerCase();
+        return contentType.equals("application/vnd.ms-powerpoint")
+                || contentType.equals("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                || fileName.endsWith(".ppt")
+                || fileName.endsWith(".pptx");
     }
 }

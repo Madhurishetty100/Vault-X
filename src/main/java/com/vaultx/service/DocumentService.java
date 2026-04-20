@@ -23,6 +23,8 @@ public interface DocumentService {
 
     Document convertImageToPdf(Long documentId, User user, String title, String signerName);
 
+    Document convertPresentationToPdf(Long documentId, User user, String title);
+
     Document convertPdfToDocxDocument(Long documentId, User user, String title);
 
     Document convertPdfToTextDocument(Long documentId, User user, String title);

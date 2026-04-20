@@ -12,5 +12,7 @@ public interface RecycleBinRepository extends JpaRepository<RecycleBin, Long> {
 
     Optional<RecycleBin> findByDocumentId(Long documentId);
 
+    void deleteByDocumentId(Long documentId);
+
     List<RecycleBin> findByRestoreDeadlineBefore(LocalDateTime time);
 }

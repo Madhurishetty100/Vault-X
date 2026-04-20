@@ -24,6 +24,7 @@ import com.vaultx.util.AesEncryptionUtil;
 import com.vaultx.util.HashUtil;
 import com.vaultx.util.PdfTextExtractor;
 import com.vaultx.util.PdfProcessingUtil;
+import com.vaultx.util.PresentationProcessingUtil;
 import com.vaultx.util.WordProcessingUtil;
 import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,12 @@ public class DocumentServiceImpl implements DocumentService {
     private final DigitalSignatureService digitalSignatureService;
     private final AuditService auditService;
     private final WordProcessingUtil wordProcessingUtil;
+    private final PresentationProcessingUtil presentationProcessingUtil;
     private final RecycleBinCleanupService recycleBinCleanupService;
+
+    private boolean isAdmin(User user) {
+        return user != null && com.vaultx.enums.Role.ROLE_ADMIN.equals(user.getRole());
+    }
 
     @Override
     @Transactional
@@ -168,8 +174,10 @@ public class DocumentServiceImpl implements DocumentService {
             pdfBytes = wordProcessingUtil.docxToPdf(sourceBytes, sourceDocument.getOriginalFileName());
         } else if (isDocDocument(sourceDocument)) {
             pdfBytes = wordProcessingUtil.docToPdf(sourceBytes, sourceDocument.getOriginalFileName());
+        } else if (isPowerPointDocument(sourceDocument)) {
+            pdfBytes = presentationProcessingUtil.pptToPdf(sourceBytes, sourceDocument.getOriginalFileName(), sourceDocument.getContentType());
         } else {
-            throw new IllegalArgumentException("Only image, text, DOC, or DOCX documents can be converted to PDF.");
+            throw new IllegalArgumentException("Only image, text, DOC, DOCX, PPT, or PPTX documents can be converted to PDF.");
         }
         String baseTitle = title == null || title.isBlank() ? sourceDocument.getTitle() + " PDF" : title.trim();
         String baseFileName = sourceDocument.getOriginalFileName();
@@ -181,6 +189,26 @@ public class DocumentServiceImpl implements DocumentService {
                 sourceDocument.getCategory(), sourceDocument.getCustomCategory(),
                 signerName == null || signerName.isBlank() ? sourceDocument.getOwner().getFullName() : signerName);
         auditService.log(user, "DOCUMENT_CONVERTED_TO_PDF", "Converted document to PDF: " + convertedDocument.getTitle(), null);
+        return convertedDocument;
+    }
+
+    @Override
+    @Transactional
+    public Document convertPresentationToPdf(Long documentId, User user, String title) {
+        Document sourceDocument = getAccessibleDocument(documentId, user);
+        if (!sourceDocument.getOwner().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("You can only convert files that you uploaded.");
+        }
+        if (!isPowerPointDocument(sourceDocument)) {
+            throw new IllegalArgumentException("Only PPT or PPTX documents can be converted to PDF.");
+        }
+        byte[] sourceBytes = loadDocumentBytes(sourceDocument);
+        byte[] pdfBytes = presentationProcessingUtil.pptToPdf(sourceBytes, sourceDocument.getOriginalFileName(), sourceDocument.getContentType());
+        String baseTitle = title == null || title.isBlank() ? sourceDocument.getTitle() + " PDF" : title.trim();
+        String baseFileName = normalizeBaseFileName(sourceDocument.getOriginalFileName());
+        Document convertedDocument = storeDocument(user, pdfBytes, baseFileName + ".pdf", "application/pdf", baseTitle,
+                sourceDocument.getCategory(), sourceDocument.getCustomCategory(), sourceDocument.getOwner().getFullName());
+        auditService.log(user, "DOCUMENT_CONVERTED_TO_PDF", "Converted PowerPoint to PDF: " + convertedDocument.getTitle(), null);
         return convertedDocument;
     }
 
@@ -342,7 +370,7 @@ public class DocumentServiceImpl implements DocumentService {
         boolean shared = sharedDocumentRepository.findBySharedWithUserId(user.getId())
                 .stream()
                 .anyMatch(item -> item.getDocument().getId().equals(id));
-        boolean admin = user.getRole().name().equals("ROLE_ADMIN");
+        boolean admin = isAdmin(user);
         if (!owner && !shared && !admin) {
             throw new IllegalArgumentException("Access denied");
         }
@@ -382,7 +410,7 @@ public class DocumentServiceImpl implements DocumentService {
         }
         return documentRepository.findByDeletedFalseOrderByUpdatedAtDesc()
                 .stream()
-                .filter(doc -> doc.getOwner().getId().equals(user.getId()) || user.getRole().name().equals("ROLE_ADMIN"))
+                .filter(doc -> doc.getOwner().getId().equals(user.getId()) || isAdmin(user))
                 .filter(doc -> matchesSearchKeyword(doc, normalizedKeyword))
                 .map(doc -> new DocumentSearchResult(doc.getId(), doc.getTitle(), displayCategory(doc), buildSearchSnippet(doc, normalizedKeyword)))
                 .toList();
@@ -411,7 +439,7 @@ public class DocumentServiceImpl implements DocumentService {
         RecycleBin recycleBin = recycleBinRepository.findByDocumentId(documentId)
                 .orElseThrow(() -> new IllegalArgumentException("This document has already been permanently deleted after 7 days in the recycle bin."));
         boolean owner = recycleBin.getDeletedBy().getId().equals(user.getId());
-        boolean admin = user.getRole().name().equals("ROLE_ADMIN");
+        boolean admin = isAdmin(user);
         if (!owner && !admin) {
             throw new IllegalArgumentException("Access denied");
         }
@@ -610,6 +638,15 @@ public class DocumentServiceImpl implements DocumentService {
         String contentType = document.getContentType() == null ? "" : document.getContentType().toLowerCase();
         String fileName = document.getOriginalFileName() == null ? "" : document.getOriginalFileName().toLowerCase();
         return contentType.equals("application/msword") || fileName.endsWith(".doc");
+    }
+
+    private boolean isPowerPointDocument(Document document) {
+        String contentType = document.getContentType() == null ? "" : document.getContentType().toLowerCase();
+        String fileName = document.getOriginalFileName() == null ? "" : document.getOriginalFileName().toLowerCase();
+        return contentType.equals("application/vnd.ms-powerpoint")
+                || contentType.equals("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                || fileName.endsWith(".ppt")
+                || fileName.endsWith(".pptx");
     }
 
     private String normalizeBaseFileName(String originalFileName) {

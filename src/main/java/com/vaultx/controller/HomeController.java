@@ -17,13 +17,17 @@ public class HomeController {
     private final UserService userService;
     private final DocumentService documentService;
 
+    private boolean isAdmin(User user) {
+        return user != null && com.vaultx.enums.Role.ROLE_ADMIN.equals(user.getRole());
+    }
+
     @GetMapping("/")
     public String home(@AuthenticationPrincipal CustomUserDetails principal, Model model) {
         if (principal == null) {
             return "redirect:/login";
         }
         User user = userService.getById(principal.getId());
-        if ("ROLE_ADMIN".equals(user.getRole().name())) {
+        if (isAdmin(user)) {
             return "redirect:/admin/dashboard";
         }
         model.addAttribute("user", user);

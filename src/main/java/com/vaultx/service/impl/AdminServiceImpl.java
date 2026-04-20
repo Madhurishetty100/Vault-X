@@ -6,7 +6,9 @@ import com.vaultx.entity.StorageReport;
 import com.vaultx.entity.User;
 import com.vaultx.enums.Role;
 import com.vaultx.repository.AuditLogRepository;
+import com.vaultx.repository.DigitalSignatureRepository;
 import com.vaultx.repository.DocumentRepository;
+import com.vaultx.repository.RecycleBinRepository;
 import com.vaultx.repository.StorageReportRepository;
 import com.vaultx.repository.UserRepository;
 import com.vaultx.service.AdminService;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +25,8 @@ public class AdminServiceImpl implements AdminService {
 
     private final UserRepository userRepository;
     private final DocumentRepository documentRepository;
+    private final DigitalSignatureRepository digitalSignatureRepository;
+    private final RecycleBinRepository recycleBinRepository;
     private final StorageReportRepository storageReportRepository;
     private final AuditLogRepository auditLogRepository;
 
@@ -150,11 +155,16 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    @Transactional
     @SuppressWarnings("null")
     public void deleteDocument(Long docId) {
         Long id = java.util.Objects.requireNonNull(docId, "docId");
         Document doc = documentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        recycleBinRepository.deleteByDocumentId(id);
+        recycleBinRepository.flush();
+        digitalSignatureRepository.deleteByDocumentId(id);
+        digitalSignatureRepository.flush();
         documentRepository.delete(doc);
     }
 

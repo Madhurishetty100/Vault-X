@@ -47,6 +47,10 @@ public class AuthController {
     private final CustomUserDetailsService userDetailsService;
     private final AuditService auditService;
 
+    private boolean isAdmin(User user) {
+        return user != null && Role.ROLE_ADMIN.equals(user.getRole());
+    }
+
     @GetMapping("/login")
     public String loginPage(Model model) {
         if (!model.containsAttribute("loginRequest")) {
@@ -74,7 +78,7 @@ public class AuthController {
         }
         try {
             User user = userService.getByEmail(loginRequest.getEmail());
-            if (user.getRole() != Role.ROLE_ADMIN) {
+            if (!isAdmin(user)) {
                 bindingResult.rejectValue("email", "email.notAdmin", "Admin access is required to sign in here.");
                 return "auth/admin-login";
             }
@@ -239,7 +243,7 @@ public class AuthController {
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
             session.removeAttribute(PENDING_LOGIN_EMAIL);
             auditService.log(user, "LOGIN_SUCCESS", "User logged in with OTP 2FA", request.getRemoteAddr());
-            return "ROLE_ADMIN".equals(user.getRole().name()) ? "redirect:/admin/dashboard" : "redirect:/";
+            return isAdmin(user) ? "redirect:/admin/dashboard" : "redirect:/";
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             return "redirect:/login";
