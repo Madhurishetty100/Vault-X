@@ -6,15 +6,12 @@ import com.vaultx.dto.DocumentUploadRequest;
 import com.vaultx.dto.MergePdfRequest;
 import com.vaultx.dto.ShareDocumentRequest;
 import com.vaultx.entity.Document;
+import com.vaultx.entity.SharedDocument;
 import com.vaultx.entity.User;
 import com.vaultx.enums.DocumentCategory;
 import com.vaultx.security.CustomUserDetails;
 import com.vaultx.service.DocumentService;
 import com.vaultx.service.UserService;
-import com.vaultx.util.QrCodeGenerator;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -27,6 +24,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -38,24 +36,28 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Controller
 @RequestMapping("/documents")
 @RequiredArgsConstructor
 public class DocumentController {
 
+    private static final int USER_PAGE_SIZE = 15;
+    private static final int SHARED_PAGE_SIZE = 5;
     private final DocumentService documentService;
     private final UserService userService;
-    private final QrCodeGenerator qrCodeGenerator;
 
     @GetMapping
     public String documentsPage(@AuthenticationPrincipal CustomUserDetails principal,
                                 @RequestParam(value = "sortBy", defaultValue = "dateDesc") String sortBy,
                                 @RequestParam(value = "category", defaultValue = "ALL") String category,
+                                @RequestParam(defaultValue = "0") int page,
                                 Model model) {
         User user = currentUser(principal);
         populateDocumentModel(model, user, sortBy, category);
+        List<Document> filteredDocuments = documentService.getMyDocuments(user, sortBy, category);
+        applyPaging(model, filteredDocuments, page);
+        model.addAttribute("selectedPage", Math.max(page, 0));
         return "document/list";
     }
 
@@ -87,9 +89,13 @@ public class DocumentController {
     public String sortPage(@AuthenticationPrincipal CustomUserDetails principal,
                            @RequestParam(value = "sortBy", defaultValue = "dateDesc") String sortBy,
                            @RequestParam(value = "category", defaultValue = "ALL") String category,
+                           @RequestParam(defaultValue = "0") int page,
                            Model model) {
         User user = currentUser(principal);
         populateDocumentModel(model, user, sortBy, category);
+        List<Document> filteredDocuments = documentService.getMyDocuments(user, sortBy, category);
+        applyPaging(model, filteredDocuments, page);
+        model.addAttribute("selectedPage", Math.max(page, 0));
         return "document/sort";
     }
 
@@ -98,6 +104,30 @@ public class DocumentController {
         User user = currentUser(principal);
         populateDocumentModel(model, user, "dateDesc", "ALL");
         return "document/tools";
+    }
+
+    @GetMapping("/shared")
+    public String sharedWithMePage(@AuthenticationPrincipal CustomUserDetails principal, Model model) {
+        User user = currentUser(principal);
+        model.addAttribute("sharedDocuments", documentService.getSharedWithMe(user));
+        return "document/shared";
+    }
+
+    @GetMapping("/shared-by-me")
+    public String sharedByMePage(@AuthenticationPrincipal CustomUserDetails principal,
+                                 @RequestParam(defaultValue = "0") int page,
+                                 Model model) {
+        User user = currentUser(principal);
+        List<SharedDocument> sharedDocuments = documentService.getSharedByMe(user);
+        applySharedPaging(model, sharedDocuments, page);
+        return "document/shared-by-me";
+    }
+
+    @GetMapping("/recycle-bin")
+    public String recycleBinPage(@AuthenticationPrincipal CustomUserDetails principal, Model model) {
+        User user = currentUser(principal);
+        model.addAttribute("recycleBin", documentService.getRecycleBin(user));
+        return "document/recycle-bin";
     }
 
     @GetMapping("/tools/merge")
@@ -352,6 +382,16 @@ public class DocumentController {
         return "redirect:/documents";
     }
 
+    @PostMapping("/{id}/delete/permanent")
+    public String permanentDelete(@AuthenticationPrincipal CustomUserDetails principal,
+                                  @PathVariable Long id,
+                                  RedirectAttributes redirectAttributes) {
+        User user = currentUser(principal);
+        documentService.permanentlyDeleteDocument(id, user);
+        redirectAttributes.addFlashAttribute("successMessage", "Document permanently deleted.");
+        return "redirect:/documents";
+    }
+
     @GetMapping("/{id}/delete")
     public String deletePage(@AuthenticationPrincipal CustomUserDetails principal,
                              @PathVariable Long id,
@@ -444,23 +484,6 @@ public class DocumentController {
         return "redirect:/documents/search-page?keyword=" + keyword;
     }
 
-    @GetMapping("/{id}/qr")
-    public void qr(@AuthenticationPrincipal CustomUserDetails principal,
-                   @PathVariable Long id,
-                   HttpServletRequest request,
-                   HttpServletResponse response) throws IOException {
-        User user = currentUser(principal);
-        Document document = documentService.getAccessibleDocument(id, user);
-        String qrTarget = ServletUriComponentsBuilder.fromRequestUri(request)
-                .replacePath(request.getContextPath() + "/documents/public/" + document.getQrToken() + "/view")
-                .replaceQuery(null)
-                .build()
-                .toUriString();
-        byte[] png = qrCodeGenerator.generatePng(qrTarget);
-        response.setContentType(MediaType.IMAGE_PNG_VALUE);
-        response.getOutputStream().write(png);
-    }
-
     private MediaType resolveContentType(Document document) {
         try {
             String contentType = document.getContentType();
@@ -491,7 +514,6 @@ public class DocumentController {
 
     private void populateDocumentModel(Model model, User user, String sortBy, String category) {
         List<Document> allDocuments = documentService.getMyDocuments(user, "dateDesc", "ALL");
-        model.addAttribute("documents", documentService.getMyDocuments(user, sortBy, category));
         model.addAttribute("categoryFolders", buildCategoryFolders(allDocuments));
         model.addAttribute("sharedDocuments", documentService.getSharedWithMe(user));
         model.addAttribute("recycleBin", documentService.getRecycleBin(user));
@@ -501,6 +523,43 @@ public class DocumentController {
         model.addAttribute("selectedSort", sortBy);
         model.addAttribute("selectedCategory", category);
         model.addAttribute("shareDocumentRequest", new ShareDocumentRequest());
+    }
+
+    private void applyPaging(Model model, List<Document> documents, int page) {
+        int safePage = Math.max(page, 0);
+        int totalDocuments = documents.size();
+        int totalPages = totalDocuments == 0 ? 0 : (int) Math.ceil(totalDocuments / (double) USER_PAGE_SIZE);
+        int currentPage = totalPages == 0 ? 0 : Math.min(safePage, totalPages - 1);
+        int fromIndex = Math.min(currentPage * USER_PAGE_SIZE, totalDocuments);
+        int toIndex = Math.min(fromIndex + USER_PAGE_SIZE, totalDocuments);
+        List<Document> pageContent = documents.subList(fromIndex, toIndex);
+        Page<Document> documentPage = new org.springframework.data.domain.PageImpl<>(pageContent, org.springframework.data.domain.PageRequest.of(currentPage, USER_PAGE_SIZE), totalDocuments);
+        model.addAttribute("documentsPage", documentPage);
+        model.addAttribute("documents", pageContent);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageSize", USER_PAGE_SIZE);
+        model.addAttribute("totalDocuments", totalDocuments);
+    }
+
+    private void applySharedPaging(Model model, List<SharedDocument> sharedDocuments, int page) {
+        int safePage = Math.max(page, 0);
+        int totalShares = sharedDocuments.size();
+        int totalPages = totalShares == 0 ? 0 : (int) Math.ceil(totalShares / (double) SHARED_PAGE_SIZE);
+        int currentPage = totalPages == 0 ? 0 : Math.min(safePage, totalPages - 1);
+        int fromIndex = Math.min(currentPage * SHARED_PAGE_SIZE, totalShares);
+        int toIndex = Math.min(fromIndex + SHARED_PAGE_SIZE, totalShares);
+        List<SharedDocument> pageContent = sharedDocuments.subList(fromIndex, toIndex);
+        Page<SharedDocument> sharedPage = new org.springframework.data.domain.PageImpl<>(
+                pageContent,
+                org.springframework.data.domain.PageRequest.of(currentPage, SHARED_PAGE_SIZE),
+                totalShares
+        );
+        model.addAttribute("sharedDocumentsPage", sharedPage);
+        model.addAttribute("sharedDocuments", pageContent);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageSize", SHARED_PAGE_SIZE);
     }
 
     private User currentUser(CustomUserDetails principal) {

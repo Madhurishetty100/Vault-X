@@ -40,6 +40,7 @@ public class AuthController {
 
     private static final String PENDING_LOGIN_EMAIL = "pendingLoginEmail";
     private static final String PENDING_RESET_EMAIL = "pendingResetEmail";
+    private static final String WRONG_OTP_MESSAGE = "Wrong OTP entered. Please enter the correct OTP.";
 
     private final UserService userService;
     private final OtpService otpService;
@@ -231,7 +232,7 @@ public class AuthController {
                 if (validationResult == OtpValidationResult.EXPIRED) {
                     bindingResult.reject("otp.expired", "OTP expired. Please regenerate OTP by logging in again.");
                 } else {
-                    bindingResult.reject("otp.invalid", "Invalid OTP. Please try again.");
+                    bindingResult.reject("otp.invalid", WRONG_OTP_MESSAGE);
                 }
                 return "auth/verify-otp";
             }
@@ -277,7 +278,7 @@ public class AuthController {
                 if (validationResult == OtpValidationResult.EXPIRED) {
                     bindingResult.rejectValue("otp", "otp.expired", "OTP expired. Please regenerate OTP.");
                 } else {
-                    bindingResult.rejectValue("otp", "otp.invalid", "Invalid OTP.");
+                    bindingResult.rejectValue("otp", "otp.invalid", WRONG_OTP_MESSAGE);
                 }
                 return "auth/reset-password";
             }

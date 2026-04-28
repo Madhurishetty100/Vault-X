@@ -10,8 +10,8 @@ import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.springframework.stereotype.Component;
 
-    @Component
-    public class PdfTextExtractor {
+@Component
+public class PdfTextExtractor {
 
     public String extractText(byte[] fileBytes, String contentType, String fileName) {
         String safeFileName = fileName == null ? "" : fileName.toLowerCase();
@@ -19,7 +19,17 @@ import org.springframework.stereotype.Component;
         boolean isPdf = "application/pdf".equalsIgnoreCase(contentType) || safeFileName.endsWith(".pdf");
         if (isPdf) {
             try (PDDocument document = Loader.loadPDF(fileBytes)) {
-                return new PDFTextStripper().getText(document);
+                PDFTextStripper stripper = new PDFTextStripper();
+                stripper.setSortByPosition(true);
+                stripper.setLineSeparator("\n");
+                stripper.setWordSeparator(" ");
+                stripper.setParagraphStart("");
+                stripper.setParagraphEnd("\n");
+                stripper.setPageEnd("\f");
+                stripper.setSuppressDuplicateOverlappingText(true);
+                stripper.setSpacingTolerance(0.5f);
+                stripper.setAverageCharTolerance(0.3f);
+                return normalizeExtractedText(stripper.getText(document));
             } catch (Exception exception) {
                 return "";
             }
@@ -41,8 +51,18 @@ import org.springframework.stereotype.Component;
                 || safeFileName.endsWith(".csv")
                 || safeFileName.endsWith(".log");
         if (isText) {
-            return new String(fileBytes, StandardCharsets.UTF_8);
+            return normalizeExtractedText(new String(fileBytes, StandardCharsets.UTF_8));
         }
         return "";
+    }
+
+    private String normalizeExtractedText(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        String normalized = text.replace("\r", "");
+        normalized = normalized.replaceAll("[\\t ]+\\n", "\n");
+        normalized = normalized.replaceAll("\\n{3,}", "\n\n");
+        return normalized.trim();
     }
 }

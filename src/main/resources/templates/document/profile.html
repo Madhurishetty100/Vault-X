@@ -30,7 +30,7 @@
                 <span class="brand-pill">Profile</span>
                 <h1 class="vaultx-page-title mt-3" th:text="${profileUser.fullName}">Your profile</h1>
                 <p class="vaultx-muted mt-3 mb-0" th:text="${profileUser.email}">you@example.com</p>
-                <p class="vaultx-muted mt-2 mb-0">Update your display name, appearance, and account preferences here. The document pages stay separate so the workflow remains easy to explain.</p>
+                <p class="vaultx-muted mt-2 mb-0">Update your personal details and manage your password from one place.</p>
             </div>
             <div class="vaultx-stat-grid">
                 <div class="vaultx-stat">
@@ -40,6 +40,10 @@
                 <div class="vaultx-stat">
                     <div class="vaultx-stat-label">Email status</div>
                     <div class="vaultx-stat-value vaultx-stat-value--compact" th:text="${profileUser.emailVerified ? 'Verified' : 'Pending'}">Verified</div>
+                </div>
+                <div class="vaultx-stat">
+                    <div class="vaultx-stat-label">Gender</div>
+                    <div class="vaultx-stat-value vaultx-stat-value--compact" th:text="${profileUser.gender != null ? profileUser.gender : 'Not set'}">Not set</div>
                 </div>
             </div>
         </div>
@@ -54,18 +58,19 @@
                         <h2 class="h4 mb-0">Profile summary</h2>
                     </div>
                 </div>
-                <div class="vaultx-profile-card">
-                    <div class="vaultx-avatar vaultx-avatar--xl">
+                <div class="text-center">
+                    <div class="vaultx-avatar vaultx-avatar--xl mx-auto">
                         <span th:text="${#strings.substring(profileUser.fullName, 0, 1)}">V</span>
                     </div>
-                    <div>
-                        <div class="fw-semibold" th:text="${profileUser.fullName}">Name</div>
-                        <div class="vaultx-item-meta" th:text="${profileUser.email}">Email</div>
-                        <div class="vaultx-item-meta mt-1">Profile picture uploads are disabled for now to keep the profile page stable.</div>
-                    </div>
+                    <div class="fw-semibold fs-5 mt-3" th:text="${profileUser.fullName}">Name</div>
+                    <div class="vaultx-item-meta" th:text="${profileUser.email}">Email</div>
                 </div>
-                <div class="vaultx-empty mt-4">
-                    Good profile settings to keep are name, appearance, account status, and security details.
+                <div class="vaultx-profile-card mt-4">
+                    <div>
+                        <div class="fw-semibold">Personal details</div>
+                        <div class="vaultx-item-meta" th:text="${profileUser.dateOfBirth != null ? #temporals.format(profileUser.dateOfBirth, 'dd MMM yyyy') : 'Date of birth not set'}">Date of birth</div>
+                        <div class="vaultx-item-meta mt-1" th:text="${profileUser.gender != null ? profileUser.gender : 'Gender not set'}">Gender</div>
+                    </div>
                 </div>
                 <div class="mt-4">
                     <div class="vaultx-section-title mb-2">
@@ -96,54 +101,59 @@
                 <div class="vaultx-section-title">
                     <div>
                         <div class="vaultx-kicker">Edit Profile</div>
-                        <h2 class="h4 mb-0">Change name and preferences</h2>
+                        <h2 class="h4 mb-0">Update details and security</h2>
                     </div>
                 </div>
-                <form th:action="@{/profile/name}" method="post" class="mb-4">
+                <form th:action="@{/profile/details}" method="post" class="mb-4">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <div class="mb-3">
                         <label class="form-label">Full Name</label>
                         <input class="form-control" type="text" name="fullName" th:value="${profileUser.fullName}" required>
                     </div>
-                    <button class="btn btn-primary" type="submit">Save Name</button>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Date of Birth</label>
+                            <input class="form-control" type="date" name="dateOfBirth" th:value="${profileUser.dateOfBirth}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Gender</label>
+                            <select class="form-select" name="gender">
+                                <option value="" th:selected="${profileUser.gender == null || #strings.isEmpty(profileUser.gender)}">Select gender</option>
+                                <option value="Male" th:selected="${profileUser.gender == 'Male'}">Male</option>
+                                <option value="Female" th:selected="${profileUser.gender == 'Female'}">Female</option>
+                                <option value="Other" th:selected="${profileUser.gender == 'Other'}">Other</option>
+                                <option value="Prefer not to say" th:selected="${profileUser.gender == 'Prefer not to say'}">Prefer not to say</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3" type="submit">Save Details</button>
                 </form>
-
-                <div class="vaultx-panel vaultx-panel--soft mb-4">
-                    <div class="vaultx-section-title mb-2">
-                        <div>
-                            <div class="vaultx-kicker">Recommended</div>
-                            <h3 class="h5 mb-0">Profile settings worth keeping</h3>
-                        </div>
-                    </div>
-                    <div class="vaultx-mini-list">
-                        <div class="vaultx-mini-item">
-                            <span>Display name</span>
-                            <strong>Rename your profile for easier identification</strong>
-                        </div>
-                        <div class="vaultx-mini-item">
-                            <span>Theme</span>
-                            <strong>Switch between light and dark mode</strong>
-                        </div>
-                        <div class="vaultx-mini-item">
-                            <span>Security</span>
-                            <strong>Check verification and two-factor status</strong>
-                        </div>
-                        <div class="vaultx-mini-item">
-                            <span>Account review</span>
-                            <strong>Keep email and locked-state details visible</strong>
-                        </div>
-                    </div>
-                </div>
 
                 <div class="mt-4 vaultx-panel vaultx-panel--soft">
                     <div class="vaultx-section-title mb-2">
                         <div>
-                            <div class="vaultx-kicker">Appearance</div>
-                            <h3 class="h5 mb-0">Theme choice</h3>
+                            <div class="vaultx-kicker">Security</div>
+                            <h3 class="h5 mb-0">Update password</h3>
                         </div>
                     </div>
-                    <p class="vaultx-muted mb-3">Switch between light and dark theme from the top bar. The choice is saved in your browser.</p>
-                    <button class="btn btn-outline-dark btn-sm" type="button" data-theme-toggle>Toggle theme</button>
+                    <form th:action="@{/profile/password}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <div class="mb-3">
+                            <label class="form-label">Current Password</label>
+                            <input class="form-control" type="password" name="currentPassword" placeholder="Enter current password" required>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">New Password</label>
+                                <input class="form-control" type="password" name="newPassword" placeholder="At least 8 characters" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirm Password</label>
+                                <input class="form-control" type="password" name="confirmPassword" placeholder="Re-enter new password" required>
+                            </div>
+                        </div>
+                        <button class="btn btn-dark mt-3" type="submit">Change Password</button>
+                    </form>
                 </div>
             </section>
         </div>

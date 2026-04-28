@@ -38,15 +38,15 @@
             <div class="vaultx-stat-grid">
                 <div class="vaultx-stat">
                     <div class="vaultx-stat-label">Documents</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(documents)}">0</div>
+                    <div class="vaultx-stat-value" th:text="${totalDocuments}">0</div>
                 </div>
                 <div class="vaultx-stat">
-                    <div class="vaultx-stat-label">Shared</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(sharedDocuments)}">0</div>
+                    <div class="vaultx-stat-label">Categories</div>
+                    <div class="vaultx-stat-value" th:text="${#lists.size(categoryFolders)}">0</div>
                 </div>
                 <div class="vaultx-stat">
-                    <div class="vaultx-stat-label">Recycle Bin</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(recycleBin)}">0</div>
+                    <div class="vaultx-stat-label">Tools</div>
+                    <div class="vaultx-stat-value">5</div>
                 </div>
             </div>
         </div>
@@ -68,8 +68,9 @@
                     <a class="vaultx-sidebar-link" href="#arrange"><span class="vaultx-sidebar-icon">⇅</span><span>Sort & Filter</span></a>
                     <a class="vaultx-sidebar-link" href="#tools"><span class="vaultx-sidebar-icon">⚙</span><span>Tools</span></a>
                     <a class="vaultx-sidebar-link" href="#library"><span class="vaultx-sidebar-icon">▣</span><span>Library</span></a>
-                    <a class="vaultx-sidebar-link" href="#shared"><span class="vaultx-sidebar-icon">⇪</span><span>Shared</span></a>
-                    <a class="vaultx-sidebar-link" href="#recycle"><span class="vaultx-sidebar-icon">⌫</span><span>Recycle Bin</span></a>
+                    <a class="vaultx-sidebar-link" th:href="@{/documents/shared-by-me}"><span class="vaultx-sidebar-icon">&#128279;</span><span>Shared</span></a>
+                    <a class="vaultx-sidebar-link" th:href="@{/documents/shared}"><span class="vaultx-sidebar-icon">&#128101;</span><span>Shared with me</span></a>
+                    <a class="vaultx-sidebar-link" th:href="@{/documents/recycle-bin}"><span class="vaultx-sidebar-icon">&#128465;</span><span>Recycle Bin</span></a>
                 </div>
             </section>
 
@@ -270,59 +271,30 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+                    <div class="text-muted small" th:if="${totalDocuments > 0}">
+                        Showing <span th:text="${currentPage * pageSize + 1}"></span>
+                        -
+                        <span th:text="${currentPage * pageSize + documentsPage.numberOfElements}"></span>
+                        of <span th:text="${documentsPage.totalElements}"></span> documents
+                    </div>
+                    <nav th:if="${totalPages > 1}" aria-label="User document pagination">
+                        <ul class="pagination mb-0">
+                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                <a class="page-link" th:href="@{/documents(page=${currentPage - 1}, sortBy=${selectedSort}, category=${selectedCategory})}">Previous</a>
+                            </li>
+                            <li class="page-item"
+                                th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:classappend="${i == currentPage} ? 'active'">
+                                <a class="page-link" th:href="@{/documents(page=${i}, sortBy=${selectedSort}, category=${selectedCategory})}" th:text="${i + 1}"></a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                                <a class="page-link" th:href="@{/documents(page=${currentPage + 1}, sortBy=${selectedSort}, category=${selectedCategory})}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
             </section>
-
-            <div class="vaultx-mini-grid">
-                <section class="vaultx-panel" id="shared">
-                    <div class="vaultx-section-title">
-                        <div>
-                            <div class="vaultx-kicker">Incoming Shares</div>
-                            <h2 class="h5 mb-0">Shared with me</h2>
-                        </div>
-                    </div>
-                    <div th:if="${#lists.isEmpty(sharedDocuments)}" class="vaultx-empty">No shared documents yet.</div>
-                    <div class="vaultx-list" th:if="${!#lists.isEmpty(sharedDocuments)}">
-                        <div class="vaultx-list-item" th:each="shared : ${sharedDocuments}">
-                            <div>
-                                <div class="vaultx-item-title" th:text="${shared.document.title}"></div>
-                                <div class="vaultx-item-meta">
-                                    <span th:text="${shared.owner.email}"></span>
-                                    <span> | </span>
-                                    <span th:text="${shared.document.originalFileName}"></span>
-                                </div>
-                            </div>
-                            <div class="vaultx-actions">
-                                <span class="vaultx-chip" th:text="${shared.permission}"></span>
-                                <a class="btn btn-sm btn-outline-primary" th:href="@{'/documents/' + ${shared.document.id} + '/preview'}" target="_blank">View</a>
-                                <a class="btn btn-sm btn-primary"
-                                   th:if="${shared.permission.name() == 'DOWNLOAD'}"
-                                   th:href="@{'/documents/' + ${shared.document.id} + '/download'}">Download</a>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-                <section class="vaultx-panel" id="recycle">
-                    <div class="vaultx-section-title">
-                        <div>
-                            <div class="vaultx-kicker">Recovery</div>
-                            <h2 class="h5 mb-0">Recycle bin</h2>
-                        </div>
-                    </div>
-                    <div th:if="${#lists.isEmpty(recycleBin)}" class="vaultx-empty">Deleted files will appear here for restoration.</div>
-                    <div class="vaultx-list" th:if="${!#lists.isEmpty(recycleBin)}">
-                        <div class="vaultx-list-item" th:each="item : ${recycleBin}">
-                            <div>
-                                <div class="vaultx-item-title" th:text="${item.document.title}"></div>
-                                <div class="vaultx-item-meta">Stored temporarily for recovery</div>
-                            </div>
-                            <form th:action="@{'/documents/' + ${item.document.id} + '/restore'}" method="post">
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                <button class="btn btn-sm btn-outline-success" type="submit">Restore</button>
-                            </form>
-                        </div>
-                    </div>
-                </section>
-            </div>
         </div>
     </div>
 </main>

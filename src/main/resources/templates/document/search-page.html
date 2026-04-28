@@ -58,6 +58,12 @@
                 <span class="vaultx-chip" th:text="${result.category}"></span>
             </div>
             <p class="vaultx-snippet mb-0" th:text="${result.snippet}"></p>
+            <div class="vaultx-actions vaultx-actions--compact mt-3">
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{'/documents/' + ${result.documentId} + '/manage'}">Workflow</a>
+                <a class="btn btn-sm btn-outline-primary" th:href="@{'/documents/' + ${result.documentId} + '/preview'}" target="_blank">View</a>
+                <a class="btn btn-sm btn-primary" th:href="@{'/documents/' + ${result.documentId} + '/download'}">Download</a>
+                <a class="btn btn-sm btn-outline-danger" th:href="@{'/documents/' + ${result.documentId} + '/delete'}">Delete</a>
+            </div>
         </article>
     </section>
 </main>

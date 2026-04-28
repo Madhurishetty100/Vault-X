@@ -30,20 +30,16 @@
             <div>
                 <span class="brand-pill">Personal Dashboard</span>
                 <h1 class="vaultx-page-title mt-3">Welcome back, <span th:text="${user.fullName}">User</span>.</h1>
-                <p class="vaultx-muted mt-3 mb-0">Track your encrypted library, shared files, and recycle bin activity from a single dashboard.</p>
+                <p class="vaultx-muted mt-3 mb-0">Track your encrypted library and shared files from a single dashboard.</p>
             </div>
             <div class="vaultx-stat-grid">
                 <div class="vaultx-stat">
                     <div class="vaultx-stat-label">My Documents</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(documents)}">0</div>
+                    <div class="vaultx-stat-value" th:text="${totalDocuments}">0</div>
                 </div>
                 <div class="vaultx-stat">
                     <div class="vaultx-stat-label">Shared With Me</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(sharedDocuments)}">0</div>
-                </div>
-                <div class="vaultx-stat">
-                    <div class="vaultx-stat-label">Recycle Bin</div>
-                    <div class="vaultx-stat-value" th:text="${#lists.size(recycleBin)}">0</div>
+                    <div class="vaultx-stat-value" th:text="${totalSharedDocuments}">0</div>
                 </div>
             </div>
         </div>
@@ -107,23 +103,29 @@
                         </div>
                     </div>
                 </div>
-            </section>
-            <section class="vaultx-panel">
-                <div class="vaultx-section-title">
-                    <div>
-                        <div class="vaultx-kicker">Safety Net</div>
-                        <h2 class="h5 mb-0">Recycle bin overview</h2>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4"
+                     th:if="${totalSharesPages > 1}">
+                    <div class="text-muted small">
+                        Showing <span th:text="${currentSharesPage * sharesPageSize + 1}"></span>
+                        -
+                        <span th:text="${currentSharesPage * sharesPageSize + sharedDocumentsPage.numberOfElements}"></span>
+                        of <span th:text="${sharedDocumentsPage.totalElements}"></span> shares
                     </div>
-                </div>
-                <div th:if="${#lists.isEmpty(recycleBin)}" class="vaultx-empty">Deleted items will appear here for restoration.</div>
-                <div class="vaultx-list" th:if="${!#lists.isEmpty(recycleBin)}">
-                    <div class="vaultx-list-item" th:each="item : ${recycleBin}">
-                        <div>
-                            <div class="vaultx-item-title" th:text="${item.document.title}"></div>
-                            <div class="vaultx-item-meta">Ready to restore</div>
-                        </div>
-                        <a class="btn btn-sm btn-outline-success" th:href="@{/documents}">Restore</a>
-                    </div>
+                    <nav aria-label="Incoming shares pagination">
+                        <ul class="pagination mb-0">
+                            <li class="page-item" th:classappend="${currentSharesPage == 0} ? 'disabled'">
+                                <a class="page-link" th:href="@{/(sharesPage=${currentSharesPage - 1})}">Previous</a>
+                            </li>
+                            <li class="page-item"
+                                th:each="i : ${#numbers.sequence(0, totalSharesPages - 1)}"
+                                th:classappend="${i == currentSharesPage} ? 'active'">
+                                <a class="page-link" th:href="@{/(sharesPage=${i})}" th:text="${i + 1}"></a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentSharesPage >= totalSharesPages - 1} ? 'disabled'">
+                                <a class="page-link" th:href="@{/(sharesPage=${currentSharesPage + 1})}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
                 </div>
             </section>
         </div>

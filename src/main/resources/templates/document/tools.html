@@ -53,6 +53,27 @@
                 <a class="btn btn-primary" th:href="@{/documents/tools/split}">Open Split Page</a>
             </section>
         </div>
+        <div class="col-md-4">
+            <section class="vaultx-panel h-100">
+                <h2 class="h4">Shared</h2>
+                <p class="vaultx-muted">See the files you shared and each recipient email.</p>
+                <a class="btn btn-primary" th:href="@{/documents/shared-by-me}">Open Shared Page</a>
+            </section>
+        </div>
+        <div class="col-md-4">
+            <section class="vaultx-panel h-100">
+                <h2 class="h4">Shared with me</h2>
+                <p class="vaultx-muted">View documents other users have shared with you.</p>
+                <a class="btn btn-primary" th:href="@{/documents/shared}">Open Shared Page</a>
+            </section>
+        </div>
+        <div class="col-md-4">
+            <section class="vaultx-panel h-100">
+                <h2 class="h4">Recycle Bin</h2>
+                <p class="vaultx-muted">Restore deleted documents from the recovery page.</p>
+                <a class="btn btn-primary" th:href="@{/documents/recycle-bin}">Open Recycle Bin</a>
+            </section>
+        </div>
     </div>
 </main>
 <script th:src="@{/js/ui-shell.js}"></script>

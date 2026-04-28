@@ -14,6 +14,7 @@ import com.vaultx.entity.User;
 import com.vaultx.repository.DocumentDataRepository;
 import com.vaultx.repository.DocumentRepository;
 import com.vaultx.repository.DocumentVersionRepository;
+import com.vaultx.repository.DigitalSignatureRepository;
 import com.vaultx.repository.RecycleBinRepository;
 import com.vaultx.repository.SharedDocumentRepository;
 import com.vaultx.repository.UserRepository;
@@ -47,6 +48,7 @@ public class DocumentServiceImpl implements DocumentService {
     private final DocumentRepository documentRepository;
     private final DocumentDataRepository documentDataRepository;
     private final DocumentVersionRepository documentVersionRepository;
+    private final DigitalSignatureRepository digitalSignatureRepository;
     private final SharedDocumentRepository sharedDocumentRepository;
     private final RecycleBinRepository recycleBinRepository;
     private final UserRepository userRepository;
@@ -367,7 +369,7 @@ public class DocumentServiceImpl implements DocumentService {
         Document document = documentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found"));
         boolean owner = document.getOwner().getId().equals(user.getId());
-        boolean shared = sharedDocumentRepository.findBySharedWithUserId(user.getId())
+        boolean shared = sharedDocumentRepository.findBySharedWithUserIdOrderBySharedAtDesc(user.getId())
                 .stream()
                 .anyMatch(item -> item.getDocument().getId().equals(id));
         boolean admin = isAdmin(user);
@@ -399,7 +401,12 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public List<SharedDocument> getSharedWithMe(User user) {
-        return sharedDocumentRepository.findBySharedWithUserId(user.getId());
+        return sharedDocumentRepository.findBySharedWithUserIdOrderBySharedAtDesc(user.getId());
+    }
+
+    @Override
+    public List<SharedDocument> getSharedByMe(User user) {
+        return sharedDocumentRepository.findByOwnerIdOrderBySharedAtDesc(user.getId());
     }
 
     @Override
@@ -430,6 +437,20 @@ public class DocumentServiceImpl implements DocumentService {
         recycleBin.setRestoreDeadline(LocalDateTime.now().plusDays(7));
         recycleBinRepository.save(recycleBin);
         auditService.log(user, "DOCUMENT_DELETED", "Moved to recycle bin: " + document.getTitle(), null);
+    }
+
+    @Override
+    @Transactional
+    public void permanentlyDeleteDocument(Long documentId, User user) {
+        Document document = getOwnedOrAdminDocument(Objects.requireNonNull(documentId, "documentId"), user);
+        String title = document.getTitle();
+        recycleBinRepository.deleteByDocumentId(documentId);
+        recycleBinRepository.flush();
+        digitalSignatureRepository.deleteByDocumentId(documentId);
+        digitalSignatureRepository.flush();
+        documentRepository.delete(document);
+        documentRepository.flush();
+        auditService.log(user, "DOCUMENT_PERMANENTLY_DELETED", "Permanently deleted: " + title, null);
     }
 
     @Override
@@ -551,6 +572,17 @@ public class DocumentServiceImpl implements DocumentService {
 
     private boolean containsIgnoreCase(String value, String keyword) {
         return value != null && !value.isBlank() && value.toLowerCase().contains(keyword);
+    }
+
+    private Document getOwnedOrAdminDocument(Long documentId, User user) {
+        Document document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        boolean owner = document.getOwner().getId().equals(user.getId());
+        boolean admin = isAdmin(user);
+        if (!owner && !admin) {
+            throw new IllegalArgumentException("Only the owner can permanently delete this document.");
+        }
+        return document;
     }
 
     private byte[] loadDocumentBytes(Document document) {

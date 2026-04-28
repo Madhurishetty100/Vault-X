@@ -104,6 +104,9 @@
                 </tr>
                 </thead>
                 <tbody>
+                <tr th:if="${#lists.isEmpty(documents)}">
+                    <td colspan="8" class="text-center text-muted py-4">No documents found.</td>
+                </tr>
                 <tr th:each="document : ${documents}">
                     <td th:text="${document.id}"></td>
                     <td th:text="${document.title}"></td>
@@ -121,6 +124,29 @@
                 </tr>
                 </tbody>
             </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+            <div class="text-muted small">
+                Showing <span th:text="${documentsPage.totalElements == 0 ? 0 : currentPage * pageSize + 1}"></span>
+                -
+                <span th:text="${currentPage * pageSize + documentsPage.numberOfElements}"></span>
+                of <span th:text="${documentsPage.totalElements}"></span> documents
+            </div>
+            <nav th:if="${totalPages > 1}" aria-label="Document pagination">
+                <ul class="pagination mb-0">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/documents(page=${currentPage - 1}, type=${type}, userEmail=${userEmail})}">Previous</a>
+                    </li>
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link" th:href="@{/admin/documents(page=${i}, type=${type}, userEmail=${userEmail})}" th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/documents(page=${currentPage + 1}, type=${type}, userEmail=${userEmail})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </section>
 </main>

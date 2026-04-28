@@ -12,10 +12,14 @@ import com.vaultx.repository.RecycleBinRepository;
 import com.vaultx.repository.StorageReportRepository;
 import com.vaultx.repository.UserRepository;
 import com.vaultx.service.AdminService;
+import java.util.Objects;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +41,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public List<Document> getAllDocuments() {
-        return documentRepository.findAll();
+        return documentRepository.findAll(Sort.by(Sort.Order.desc("createdAt")));
     }
 
     @Override
@@ -170,6 +174,39 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public List<AuditLog> getAllAuditLogs() {
-        return auditLogRepository.findAllWithUserOrderByCreatedAtDesc();
+        return auditLogRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @Override
+    public Page<AuditLog> getAuditLogs(Pageable pageable) {
+        return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
+
+    @Override
+    public Page<Document> getDocuments(String type, String userEmail, Pageable pageable) {
+        String normalizedType = normalize(type);
+        String normalizedEmail = normalize(userEmail);
+        if (hasText(normalizedType) && hasText(normalizedEmail)) {
+            return documentRepository.findByContentTypeIgnoreCaseAndOwner_EmailContainingIgnoreCaseOrderByCreatedAtDesc(
+                    normalizedType,
+                    normalizedEmail,
+                    pageable
+            );
+        }
+        if (hasText(normalizedType)) {
+            return documentRepository.findByContentTypeIgnoreCaseOrderByCreatedAtDesc(normalizedType, pageable);
+        }
+        if (hasText(normalizedEmail)) {
+            return documentRepository.findByOwner_EmailContainingIgnoreCaseOrderByCreatedAtDesc(normalizedEmail, pageable);
+        }
+        return documentRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }

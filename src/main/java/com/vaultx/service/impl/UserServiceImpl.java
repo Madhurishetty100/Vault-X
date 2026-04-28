@@ -5,6 +5,7 @@ import com.vaultx.entity.User;
 import com.vaultx.enums.Role;
 import com.vaultx.repository.UserRepository;
 import com.vaultx.service.UserService;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -94,5 +95,39 @@ public class UserServiceImpl implements UserService {
             user.setProfilePictureContentType(contentType);
         }
         return userRepository.save(user);
+    }
+
+    @Override
+    public User updateProfileDetails(Long userId, String fullName, LocalDate dateOfBirth, String gender) {
+        User user = getById(userId);
+        String sanitizedName = fullName == null ? "" : fullName.trim();
+        if (sanitizedName.isEmpty()) {
+            throw new IllegalArgumentException("Full name cannot be empty");
+        }
+        user.setFullName(sanitizedName);
+        user.setDateOfBirth(dateOfBirth);
+        user.setGender(gender == null || gender.isBlank() ? null : gender.trim());
+        return userRepository.save(user);
+    }
+
+    @Override
+    public User updateProfileAvatar(Long userId, String profileAvatar) {
+        User user = getById(userId);
+        String normalizedAvatar = profileAvatar == null ? null : profileAvatar.trim();
+        if (normalizedAvatar != null && normalizedAvatar.isBlank()) {
+            normalizedAvatar = null;
+        }
+        user.setProfileAvatar(normalizedAvatar);
+        return userRepository.save(user);
+    }
+
+    @Override
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        User user = getById(userId);
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 }

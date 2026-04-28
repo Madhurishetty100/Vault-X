@@ -68,29 +68,52 @@
                 <h2 class="h4 mb-0">All Audit Logs</h2>
             </div>
         </div>
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
-                <tr>
-                    <th>Log ID</th>
-                    <th>User</th>
-                    <th>Action</th>
-                    <th>Timestamp</th>
-                    <th>IP Address</th>
-                    <th>Status</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="log : ${logs}">
-                    <td th:text="${log.id}"></td>
-                    <td th:text="${log.user != null ? log.user.email : 'N/A'}"></td>
-                    <td th:text="${log.action}"></td>
-                    <td th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
-                    <td th:text="${log.ipAddress != null ? log.ipAddress : 'N/A'}"></td>
-                    <td><span class="badge bg-info">Logged</span></td>
-                </tr>
-                </tbody>
-            </table>
+        <div th:if="${#lists.isEmpty(logs)}" class="vaultx-empty mt-3">No audit logs found.</div>
+        <div class="vaultx-list mt-3" th:if="${!#lists.isEmpty(logs)}">
+            <article class="vaultx-result-card" th:each="entry : ${auditLogGroups}">
+                <div class="vaultx-section-title">
+                    <div>
+                        <div class="vaultx-kicker">Email</div>
+                        <h3 class="h5 mb-0" th:text="${entry.key}">user@gmail.com</h3>
+                    </div>
+                    <span class="vaultx-chip" th:text="${entry.value.size()} + ' logs'">0 logs</span>
+                </div>
+                <div class="vaultx-mini-list mt-3">
+                    <div class="vaultx-mini-item" th:each="log : ${entry.value}">
+                        <span>
+                            <strong th:text="${log.action}">ACTION</strong>
+                            <span class="d-block vaultx-muted small" th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">Time</span>
+                        </span>
+                        <div class="text-end">
+                            <div class="fw-semibold" th:text="${log.ipAddress != null ? log.ipAddress : 'N/A'}">IP</div>
+                            <div class="vaultx-muted small" th:text="${log.details != null ? log.details : 'No details'}">Details</div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+            <div class="text-muted small">
+                Showing <span th:text="${logsPage.totalElements == 0 ? 0 : currentPage * pageSize + 1}"></span>
+                -
+                <span th:text="${currentPage * pageSize + logsPage.numberOfElements}"></span>
+                of <span th:text="${logsPage.totalElements}"></span> logs
+            </div>
+            <nav th:if="${totalPages > 1}" aria-label="Audit log pagination">
+                <ul class="pagination mb-0">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${currentPage - 1})}">Previous</a>
+                    </li>
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${i})}" th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${currentPage + 1})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </section>
 </main>

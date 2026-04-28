@@ -6,6 +6,8 @@ import com.vaultx.entity.StorageReport;
 import com.vaultx.entity.User;
 import com.vaultx.enums.Role;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface AdminService {
 
@@ -44,4 +46,8 @@ public interface AdminService {
     void deleteDocument(Long docId);
 
     List<AuditLog> getAllAuditLogs();
+
+    Page<AuditLog> getAuditLogs(Pageable pageable);
+
+    Page<Document> getDocuments(String type, String userEmail, Pageable pageable);
 }

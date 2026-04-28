@@ -32,15 +32,22 @@
                 <h1 class="h3 mb-0">Delete document</h1>
             </div>
         </div>
-        <p class="vaultx-muted">This moves the file to the recycle bin so it can be restored later.</p>
+        <p class="vaultx-muted">Move the file to the recycle bin for recovery, or permanently delete it so it is not stored in the recycle bin.</p>
         <div class="vaultx-item-meta mb-3">
             <span th:text="${document.title}"></span>
             <span> | </span>
             <span th:text="${document.originalFileName}"></span>
         </div>
-        <form th:action="@{'/documents/' + ${document.id} + '/delete'}" method="post" class="vaultx-stack">
+        <form th:action="@{'/documents/' + ${document.id} + '/delete'}" method="post" class="vaultx-stack mb-3">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
             <button class="btn btn-outline-danger" type="submit">Move to Recycle Bin</button>
+        </form>
+        <form th:action="@{'/documents/' + ${document.id} + '/delete/permanent'}"
+              method="post"
+              class="vaultx-stack"
+              onsubmit="return confirm('Permanently delete this document? This cannot be undone.');">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button class="btn btn-danger" type="submit">Permanently Delete</button>
             <a class="btn btn-outline-secondary" th:href="@{'/documents/' + ${document.id} + '/manage'}">Cancel</a>
         </form>
     </section>

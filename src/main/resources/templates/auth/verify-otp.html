@@ -17,9 +17,11 @@
                     <p class="text-muted">Enter the 6-digit code sent to your email.</p>
                     <div th:if="${successMessage}" class="alert alert-success vaultx-alert" th:text="${successMessage}"></div>
                     <div th:if="${errorMessage}" class="alert alert-danger vaultx-alert" th:text="${errorMessage}"></div>
-                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger vaultx-alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
                     <form th:action="@{/verify-otp}" th:object="${otpRequest}" method="post">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger vaultx-alert">
+                            <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label">OTP Code</label>
                             <input class="form-control form-control-lg text-center" th:field="*{otp}" maxlength="6" required>

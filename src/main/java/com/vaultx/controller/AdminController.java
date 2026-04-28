@@ -1,13 +1,17 @@
 package com.vaultx.controller;
 
 import com.vaultx.entity.Document;
+import com.vaultx.entity.AuditLog;
 import com.vaultx.entity.User;
 import com.vaultx.enums.Role;
 import com.vaultx.service.AdminService;
 import com.vaultx.service.AuditService;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +29,7 @@ public class AdminController {
     private static final String PRIMARY_ADMIN_EMAIL = "vaultx89@gmail.com";
     private static final String FLASH_SUCCESS_MESSAGE = "successMessage";
     private static final String FLASH_ERROR_MESSAGE = "errorMessage";
+    private static final int ADMIN_PAGE_SIZE = 15;
 
     private final AdminService adminService;
     private final AuditService auditService;
@@ -120,18 +125,18 @@ public class AdminController {
     }
 
     @GetMapping("/documents")
-    public String documentMonitoring(@RequestParam(required = false) String type, @RequestParam(required = false) String userEmail, Model model) {
-        List<Document> documents;
-        if (type != null && !type.isEmpty()) {
-            documents = adminService.getDocumentsByType(type);
-        } else if (userEmail != null && !userEmail.isEmpty()) {
-            documents = adminService.searchDocumentsByUser(userEmail);
-        } else {
-            documents = adminService.getAllDocuments();
-        }
-        model.addAttribute("documents", documents);
+    public String documentMonitoring(@RequestParam(required = false) String type,
+                                     @RequestParam(required = false) String userEmail,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     Model model) {
+        Page<Document> documents = adminService.getDocuments(type, userEmail, PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE));
+        model.addAttribute("documentsPage", documents);
+        model.addAttribute("documents", documents.getContent());
         model.addAttribute("type", type);
         model.addAttribute("userEmail", userEmail);
+        model.addAttribute("currentPage", documents.getNumber());
+        model.addAttribute("totalPages", documents.getTotalPages());
+        model.addAttribute("pageSize", ADMIN_PAGE_SIZE);
         return "admin/document-monitoring";
     }
 
@@ -147,8 +152,19 @@ public class AdminController {
     }
 
     @GetMapping("/audit-logs")
-    public String auditLogs(Model model) {
-        model.addAttribute("logs", adminService.getAllAuditLogs());
+    public String auditLogs(@RequestParam(defaultValue = "0") int page, Model model) {
+        Page<AuditLog> logs = adminService.getAuditLogs(PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE));
+        LinkedHashMap<String, List<AuditLog>> logsByEmail = new LinkedHashMap<>();
+        logs.getContent().forEach(log -> {
+            String email = log.getUser() != null ? log.getUser().getEmail() : "N/A";
+            logsByEmail.computeIfAbsent(email, key -> new java.util.ArrayList<>()).add(log);
+        });
+        model.addAttribute("logsPage", logs);
+        model.addAttribute("logs", logs.getContent());
+        model.addAttribute("auditLogGroups", logsByEmail);
+        model.addAttribute("currentPage", logs.getNumber());
+        model.addAttribute("totalPages", logs.getTotalPages());
+        model.addAttribute("pageSize", ADMIN_PAGE_SIZE);
         return "admin/audit-logs";
     }
 

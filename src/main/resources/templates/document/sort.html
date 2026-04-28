@@ -99,11 +99,35 @@
                             <a class="btn btn-sm btn-outline-secondary" th:href="@{'/documents/' + ${doc.id} + '/manage'}">Workflow</a>
                             <a class="btn btn-sm btn-outline-primary" th:href="@{'/documents/' + ${doc.id} + '/preview'}" target="_blank">View</a>
                             <a class="btn btn-sm btn-primary" th:href="@{'/documents/' + ${doc.id} + '/download'}">Download</a>
+                            <a class="btn btn-sm btn-outline-danger" th:href="@{'/documents/' + ${doc.id} + '/delete'}">Delete</a>
                         </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+            <div class="text-muted small" th:if="${!#lists.isEmpty(documents)}">
+                Showing <span th:text="${currentPage * pageSize + 1}"></span>
+                -
+                <span th:text="${currentPage * pageSize + documentsPage.numberOfElements}"></span>
+                of <span th:text="${documentsPage.totalElements}"></span> documents
+            </div>
+            <nav th:if="${totalPages > 1}" aria-label="Sorted document pagination">
+                <ul class="pagination mb-0">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/documents/sort-page(page=${currentPage - 1}, sortBy=${selectedSort}, category=${selectedCategory})}">Previous</a>
+                    </li>
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link" th:href="@{/documents/sort-page(page=${i}, sortBy=${selectedSort}, category=${selectedCategory})}" th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/documents/sort-page(page=${currentPage + 1}, sortBy=${selectedSort}, category=${selectedCategory})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </section>
 </main>

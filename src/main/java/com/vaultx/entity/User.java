@@ -13,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -37,6 +38,12 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(length = 30)
+    private String gender;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role = Role.ROLE_USER;
@@ -59,6 +66,9 @@ public class User extends BaseEntity {
 
     @Column(name = "profile_picture_content_type", length = 120)
     private String profilePictureContentType;
+
+    @Column(name = "profile_avatar", length = 255)
+    private String profileAvatar;
 
     @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<Document> documents = new ArrayList<>();

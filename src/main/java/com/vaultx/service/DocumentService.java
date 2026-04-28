@@ -53,9 +53,13 @@ public interface DocumentService {
 
     List<SharedDocument> getSharedWithMe(User user);
 
+    List<SharedDocument> getSharedByMe(User user);
+
     List<DocumentSearchResult> searchDocuments(User user, String keyword);
 
     void deleteDocument(Long documentId, User user);
+
+    void permanentlyDeleteDocument(Long documentId, User user);
 
     void restoreDocument(Long documentId, User user);
 
