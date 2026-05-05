@@ -111,15 +111,30 @@
                         <span th:text="${currentSharesPage * sharesPageSize + sharedDocumentsPage.numberOfElements}"></span>
                         of <span th:text="${sharedDocumentsPage.totalElements}"></span> shares
                     </div>
-                    <nav aria-label="Incoming shares pagination">
+                    <nav class="vaultx-pagination"
+                         aria-label="Incoming shares pagination"
+                         th:with="start=${T(java.lang.Math).max(0, currentSharesPage - 2)},
+                                  end=${T(java.lang.Math).min(totalSharesPages - 1, currentSharesPage + 2)}">
                         <ul class="pagination mb-0">
                             <li class="page-item" th:classappend="${currentSharesPage == 0} ? 'disabled'">
                                 <a class="page-link" th:href="@{/(sharesPage=${currentSharesPage - 1})}">Previous</a>
                             </li>
+                            <li class="page-item" th:if="${start > 0}">
+                                <a class="page-link" th:href="@{/(sharesPage=${0})}">1</a>
+                            </li>
+                            <li class="page-item disabled" th:if="${start > 1}">
+                                <span class="page-link">…</span>
+                            </li>
                             <li class="page-item"
-                                th:each="i : ${#numbers.sequence(0, totalSharesPages - 1)}"
+                                th:each="i : ${#numbers.sequence(start, end)}"
                                 th:classappend="${i == currentSharesPage} ? 'active'">
                                 <a class="page-link" th:href="@{/(sharesPage=${i})}" th:text="${i + 1}"></a>
+                            </li>
+                            <li class="page-item disabled" th:if="${end < totalSharesPages - 2}">
+                                <span class="page-link">…</span>
+                            </li>
+                            <li class="page-item" th:if="${end < totalSharesPages - 1}">
+                                <a class="page-link" th:href="@{/(sharesPage=${totalSharesPages - 1})}" th:text="${totalSharesPages}"></a>
                             </li>
                             <li class="page-item" th:classappend="${currentSharesPage >= totalSharesPages - 1} ? 'disabled'">
                                 <a class="page-link" th:href="@{/(sharesPage=${currentSharesPage + 1})}">Next</a>

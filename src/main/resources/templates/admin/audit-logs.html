@@ -99,15 +99,31 @@
                 <span th:text="${currentPage * pageSize + logsPage.numberOfElements}"></span>
                 of <span th:text="${logsPage.totalElements}"></span> logs
             </div>
-            <nav th:if="${totalPages > 1}" aria-label="Audit log pagination">
+            <nav th:if="${totalPages > 1}"
+                 class="vaultx-pagination"
+                 aria-label="Audit log pagination"
+                 th:with="start=${T(java.lang.Math).max(0, currentPage - 2)},
+                          end=${T(java.lang.Math).min(totalPages - 1, currentPage + 2)}">
                 <ul class="pagination mb-0">
                     <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
                         <a class="page-link" th:href="@{/admin/audit-logs(page=${currentPage - 1})}">Previous</a>
                     </li>
+                    <li class="page-item" th:if="${start > 0}">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${0})}">1</a>
+                    </li>
+                    <li class="page-item disabled" th:if="${start > 1}">
+                        <span class="page-link">…</span>
+                    </li>
                     <li class="page-item"
-                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:each="i : ${#numbers.sequence(start, end)}"
                         th:classappend="${i == currentPage} ? 'active'">
                         <a class="page-link" th:href="@{/admin/audit-logs(page=${i})}" th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item disabled" th:if="${end < totalPages - 2}">
+                        <span class="page-link">…</span>
+                    </li>
+                    <li class="page-item" th:if="${end < totalPages - 1}">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${totalPages - 1})}" th:text="${totalPages}"></a>
                     </li>
                     <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
                         <a class="page-link" th:href="@{/admin/audit-logs(page=${currentPage + 1})}">Next</a>

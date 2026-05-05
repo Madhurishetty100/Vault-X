@@ -1792,6 +1792,31 @@ body[data-theme="dark"] .vaultx-summary-card {
     min-height: 300px;
 }
 
+/* Pagination: keep page numbers inside cards */
+.vaultx-pagination {
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.vaultx-pagination .pagination {
+    flex-wrap: nowrap;
+}
+
+.vaultx-pagination .page-item {
+    flex: 0 0 auto;
+}
+
+@media (min-width: 768px) {
+    .vaultx-pagination {
+        overflow-x: visible;
+    }
+
+    .vaultx-pagination .pagination {
+        flex-wrap: wrap;
+    }
+}
+
 [hidden] {
     display: none !important;
 }
